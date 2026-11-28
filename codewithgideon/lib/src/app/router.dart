@@ -14,6 +14,7 @@ import '../features/home/dashboard_screen.dart';
 import '../features/payment/models/payment_checkout_model.dart';
 import '../features/payment/payment_screen.dart';
 import '../features/profile/profile_screens.dart';
+import '../features/profile/security_screen.dart';
 import '../features/recorded/recorded_screens.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -307,6 +308,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/security',
+        builder: (context, state) => const SecurityScreen(),
       ),
       GoRoute(
         path: '/privacy',

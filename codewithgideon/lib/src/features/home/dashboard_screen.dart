@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_controls.dart';
+import '../../core/widgets/class_countdown.dart';
 import '../../core/widgets/course_ring.dart';
 import '../../core/widgets/states/app_state_widgets.dart';
 import '../cohorts/models/cohort_session_model.dart';
@@ -18,6 +19,7 @@ import '../community/state/community_notifications_provider.dart';
 import '../community/state/mentor_request_provider.dart';
 import '../recorded/data/watch_progress_repository.dart';
 import '../student/models/pending_payment_model.dart';
+import 'get_set_up.dart';
 import 'models/student_dashboard_snapshot.dart';
 import 'state/dashboard_provider.dart';
 
@@ -126,6 +128,7 @@ class _DashboardContent extends ConsumerWidget {
               _ClassCard(snapshot: snapshot),
               const Gap(24),
             ],
+            GetSetUpCard(snapshot: snapshot),
             const _QuickActions(),
             if (snapshot.canTopUp) ...[
               const Gap(20),
@@ -383,7 +386,7 @@ class _ClassCard extends StatelessWidget {
       pill = const _Pill(label: 'NEXT CLASS', color: AppColors.teal);
       trailing = formatSessionWhen(next);
       body = [
-        if (!next.timeTba) ...[_Countdown(to: next.startsAt), const Gap(14)],
+        if (!next.timeTba) ...[ClassCountdown(to: next.startsAt), const Gap(14)],
         AppButton(
           label: 'Add to calendar',
           leading: const Icon(Icons.event_available_outlined,
@@ -489,59 +492,6 @@ class _Pill extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Days, hours and minutes until [to]. Refreshes once a minute.
-class _Countdown extends StatelessWidget {
-  const _Countdown({required this.to});
-
-  final DateTime to;
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<void>(
-      stream: Stream.periodic(const Duration(minutes: 1)),
-      builder: (context, _) {
-        final left = to.difference(DateTime.now());
-        final safe = left.isNegative ? Duration.zero : left;
-        final parts = [
-          ('${safe.inDays}', 'days'),
-          (safe.inHours.remainder(24).toString().padLeft(2, '0'), 'hrs'),
-          (safe.inMinutes.remainder(60).toString().padLeft(2, '0'), 'min'),
-        ];
-        return Row(
-          children: [
-            for (final (value, unit) in parts) ...[
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.teal.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        value,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        unit,
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(color: _muted(context)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (unit != 'min') const Gap(8),
-            ],
-          ],
-        );
-      },
     );
   }
 }

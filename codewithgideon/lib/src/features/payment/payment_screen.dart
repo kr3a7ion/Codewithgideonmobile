@@ -38,6 +38,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
   /// Second step: the summary and the Pay button.
   bool _reviewing = false;
+
+  /// Set once the payment is confirmed: shows the "You're in" screen.
+  PaymentFlowKind? _confirmedKind;
   bool _paymentCompleted = false;
 
   /// Paystack has charged the card and the app is confirming it with the
@@ -141,7 +144,14 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               },
             ),
           ),
-          if (_processing)
+          if (_confirmedKind != null)
+            Positioned.fill(
+              child: _PaymentDone(
+                topUp: _confirmedKind == PaymentFlowKind.topUp,
+                onContinue: () => context.go('/dashboard'),
+              ),
+            )
+          else if (_processing)
             Positioned.fill(
               child: _PaymentProcessingOverlay(confirming: _confirming),
             ),
@@ -622,6 +632,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           }
           try {
             if (!mounted) return;
+            if (message == confirmedMessage) {
+              // Show "You're in" and let the student go on from there.
+              setState(() => _confirmedKind = checkout.kind);
+              return;
+            }
             showAppSnackBar(context, message);
             context.go('/dashboard');
           } finally {
@@ -753,53 +768,143 @@ class _PaymentProcessingOverlayState extends State<_PaymentProcessingOverlay> {
     final stage = widget.confirming
         ? _confirmingStage
         : _paymentStages[_stage];
+    final theme = Theme.of(context);
     return IgnorePointer(
-      child: Container(
-        color: AppColors.deepBlueDark.withValues(alpha: 0.36),
+      child: ColoredBox(
+        color: theme.scaffoldBackgroundColor,
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: AppCard(
-              radius: 30,
-              shadow: AppShadows.premium,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 16,
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 120,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const SizedBox.expand(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 6,
+                          color: AppColors.teal,
+                          strokeCap: StrokeCap.round,
+                        ),
+                      ),
+                      CircleAvatar(
+                        radius: 40,
+                        backgroundColor: AppColors.teal.withValues(alpha: 0.12),
+                        child: const Icon(
+                          Icons.shield_outlined,
+                          size: 36,
+                          color: AppColors.teal,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const PremiumLoader(size: 66, dotSize: 10),
-                    const Gap(20),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 240),
-                      child: Text(
-                        stage.title,
-                        key: ValueKey(stage.title),
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                const Gap(28),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  child: Text(
+                    stage.title,
+                    key: ValueKey(stage.title),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
-                    const Gap(8),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 240),
-                      child: Text(
-                        stage.message,
-                        key: ValueKey(stage.message),
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.mutedForeground,
-                          height: 1.55,
-                        ),
-                      ),
+                  ),
+                ),
+                const Gap(8),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  child: Text(
+                    stage.message,
+                    key: ValueKey(stage.message),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: _muted(context),
+                      height: 1.55,
                     ),
-                  ],
+                  ),
+                ),
+                const Gap(20),
+                Text(
+                  "Please don't close the app.",
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: _muted(context),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "You're in": shown once the payment is confirmed.
+class _PaymentDone extends StatelessWidget {
+  const _PaymentDone({required this.topUp, required this.onContinue});
+
+  final bool topUp;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+          child: Column(
+            children: [
+              const Spacer(),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.6, end: 1),
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutBack,
+                builder: (context, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: const CircleAvatar(
+                  radius: 52,
+                  backgroundColor: AppColors.teal,
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 56,
+                    color: Colors.white,
+                  ),
                 ),
               ),
-            ),
+              const Gap(28),
+              Text(
+                topUp ? 'Weeks added' : "You're in",
+                textAlign: TextAlign.center,
+                style: theme.textTheme.displaySmall,
+              ),
+              const Gap(10),
+              Text(
+                topUp
+                    ? 'Your new weeks are unlocked. Keep going.'
+                    : 'Your payment is confirmed and your weeks are unlocked. See you in class.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: _muted(context),
+                  height: 1.5,
+                ),
+              ),
+              const Spacer(),
+              AppButton(
+                label: topUp ? 'Back to Today' : 'Go to Today',
+                trailing: const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Colors.white,
+                ),
+                onPressed: onContinue,
+              ),
+            ],
           ),
         ),
       ),

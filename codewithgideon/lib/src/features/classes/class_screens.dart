@@ -8,6 +8,7 @@ import '../../core/state/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_controls.dart';
 import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/class_countdown.dart';
 import '../../core/widgets/states/app_state_widgets.dart';
 import '../../core/models/learning_models.dart';
 import '../cohorts/models/cohort_session_model.dart';
@@ -75,158 +76,256 @@ class ClassDetailsScreen extends ConsumerWidget {
           courseId: dashboard.course.id,
         );
 
+        final status = resolveSessionStatus(session);
+        final theme = Theme.of(context);
+        final isRecording =
+            status.actionState == SessionActionState.watchRecording ||
+            status.actionState == SessionActionState.awaitingRecording;
+        final isAhead =
+            !isRecording && session.startsAt.isAfter(DateTime.now());
+        final current = session;
+
         return AppScreen(
           body: SafeArea(
-            top: false,
             bottom: false,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 30, 22, 28),
+            child: Column(
               children: [
-                PremiumPageHeader(
-                  title: 'Week ${session.week}',
-                  subtitle: session.pathTitle,
-                  leading: PremiumIconButton(
-                    icon: Icons.arrow_back_rounded,
-                    onTap: () => context.pop(),
-                  ),
-                  trailing: _StatusPill(label: _statusLabel(session)),
-                ),
-                const Gap(12),
-                Text(
-                  session.title,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Gap(18),
-                _ClassDetailHero(session: session),
-                const Gap(20),
-                AppCard(
-                  radius: 28,
-                  color: Theme.of(context).cardColor.withValues(alpha: 0.84),
-                  child: AdaptiveWrap(
-                    minItemWidth: 150,
-                    spacing: 12,
-                    runSpacing: 12,
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                     children: [
-                      _ClassMeta(
-                        label: 'Status',
-                        value: _accessStatusText(session),
-                        icon: Icons.timelapse_outlined,
-                      ),
-                      _ClassMeta(
-                        label: 'Schedule',
-                        value: resolveSessionStatus(session).scheduleLabel,
-                        icon: Icons.calendar_month_outlined,
-                      ),
-                      _ClassMeta(
-                        label: 'Access',
-                        value: _accessLabel(session),
-                        icon: _accessIcon(session),
-                      ),
-                    ],
-                  ),
-                ),
-                const Gap(18),
-                _ClassAvailabilityStrip(session: session),
-                const Gap(18),
-                AppCard(
-                  radius: 28,
-                  color: Theme.of(context).cardColor.withValues(alpha: 0.84),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Session Notes',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const Gap(10),
-                      Text(
-                        session.notes.isEmpty
-                            ? 'No notes have been published for this session yet.'
-                            : session.notes,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: _muted(context),
-                          height: 1.55,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Gap(18),
-                AppCard(
-                  radius: 28,
-                  color: Theme.of(context).cardColor.withValues(alpha: 0.84),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Class Resources',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const Gap(10),
-                      Text(
-                        sessionResources.isEmpty
-                            ? 'No class-specific files have been added for this lesson yet.'
-                            : 'These resources were attached to this class for easier study.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: _muted(context),
-                          height: 1.55,
-                        ),
-                      ),
-                      const Gap(14),
-                      if (sessionResources.isEmpty)
-                        AppButton(
-                          label: 'Open Resource Library',
-                          expanded: false,
-                          variant: AppButtonVariant.outline,
-                          leading: const Icon(Icons.folder_open_rounded),
-                          onPressed: () => context.push('/resources'),
-                        )
-                      else
-                        ...sessionResources.map(
-                          (resource) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: AppColors.deepBlue.withValues(
-                                    alpha: 0.08,
-                                  ),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.folder_open_rounded,
-                                  color: AppColors.deepBlue,
-                                ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          button: true,
+                          label: 'Back',
+                          child: InkWell(
+                            onTap: () => context.pop(),
+                            customBorder: const CircleBorder(),
+                            child: CircleAvatar(
+                              radius: 22,
+                              backgroundColor: theme.cardColor,
+                              child: Icon(
+                                Icons.arrow_back_rounded,
+                                color: theme.colorScheme.onSurface,
                               ),
-                              title: Text(resource.name),
-                              subtitle: Text(
-                                '${resource.type} • ${resource.size.isEmpty ? 'Open file' : resource.size}',
-                              ),
-                              trailing: const Icon(Icons.open_in_new_rounded),
-                              onTap: () =>
-                                  openCourseResource(context, resource),
                             ),
                           ),
                         ),
+                      ),
+                      const Gap(18),
+                      Text(
+                        'WEEK ${session.week} · ${isRecording ? 'RECORDING' : 'LIVE CLASS'}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: AppColors.teal,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const Gap(6),
+                      Text(
+                        session.title,
+                        style: theme.textTheme.displaySmall,
+                      ),
+                      const Gap(18),
+                      AppCard(
+                        radius: 24,
+                        padding: const EdgeInsets.all(18),
+                        shadow: AppShadows.card,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 18,
+                                  color: AppColors.teal,
+                                ),
+                                const Gap(10),
+                                Expanded(
+                                  child: Text(
+                                    formatSessionWhen(session),
+                                    style: theme.textTheme.titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (isAhead && !session.timeTba) ...[
+                              const Gap(14),
+                              ClassCountdown(to: session.startsAt),
+                            ],
+                            const Gap(14),
+                            if (isAhead &&
+                                status.actionState !=
+                                    SessionActionState.joinLive)
+                              AppButton(
+                                label: 'Add to calendar',
+                                leading: const Icon(
+                                  Icons.event_available_outlined,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () =>
+                                    _openCalendar(context, current),
+                              )
+                            else
+                              AppButton(
+                                label: _primaryActionLabel(session),
+                                leading: Icon(
+                                  _primaryActionIcon(session),
+                                  color: Colors.white,
+                                ),
+                                onPressed: _primaryAction(
+                                  context: context,
+                                  session: session,
+                                ),
+                              ),
+                            if (isAhead) ...[
+                              const Gap(10),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 14,
+                                    color: _muted(context),
+                                  ),
+                                  const Gap(6),
+                                  Expanded(
+                                    child: Text(
+                                      'The Join button appears 15 minutes before class.',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: _muted(context)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const Gap(16),
+                      AppCard(
+                        radius: 24,
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isAhead ? 'Before class' : 'Class notes',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const Gap(8),
+                            Text(
+                              session.notes.trim().isEmpty
+                                  ? 'Gideon has not added notes for this class yet.'
+                                  : session.notes.trim(),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                height: 1.55,
+                              ),
+                            ),
+                            for (final resource in sessionResources) ...[
+                              const Gap(10),
+                              InkWell(
+                                onTap: () =>
+                                    openCourseResource(context, resource),
+                                borderRadius: BorderRadius.circular(16),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.teal.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.description_outlined,
+                                        size: 18,
+                                        color: AppColors.teal,
+                                      ),
+                                      const Gap(12),
+                                      Expanded(
+                                        child: Text(
+                                          resource.name,
+                                          style: theme.textTheme.labelLarge
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.open_in_new_rounded,
+                                        size: 16,
+                                        color: AppColors.teal,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (sessionResources.isEmpty) ...[
+                              const Gap(6),
+                              TextButton(
+                                onPressed: () => context.push('/resources'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.teal,
+                                  padding: EdgeInsets.zero,
+                                ),
+                                child: const Text('Browse all resources'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const Gap(20),
-                AppButton(
-                  label: _primaryActionLabel(session),
-                  leading: Icon(
-                    _primaryActionIcon(session),
-                    color: Colors.white,
+                // Ask Gideon about this class.
+                SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: InkWell(
+                    onTap: () => context.push('/mentor/${session.id}'),
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
+                      decoration: BoxDecoration(
+                        color: theme.cardColor,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: AppShadows.card,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isAhead
+                                  ? 'Ask Gideon before class'
+                                  : 'Ask Gideon about this class',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: _muted(context),
+                              ),
+                            ),
+                          ),
+                          const CircleAvatar(
+                            radius: 22,
+                            backgroundColor: AppColors.teal,
+                            child: Icon(
+                              Icons.send_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  onPressed: _primaryAction(context: context, session: session),
                 ),
               ],
             ),
@@ -237,282 +336,22 @@ class ClassDetailsScreen extends ConsumerWidget {
   }
 }
 
-class _ClassDetailHero extends StatelessWidget {
-  const _ClassDetailHero({required this.session});
-
-  final CohortSessionModel session;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final status = resolveSessionStatus(session);
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: isDark
-            ? const LinearGradient(
-                colors: [Color(0xFF101A2D), Color(0xFF16243D)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : const LinearGradient(
-                colors: [Color(0xFFEFF6FF), Color(0xFFF7FCFB)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ClassBadge(
-                  label: status.statusLabel,
-                  tint: _statusTone(status),
-                  icon: _statusIcon(status),
-                ),
-                const Gap(12),
-                Text(
-                  buildClassStartEstimate(session),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: isDark
-                        ? AppColors.darkForeground
-                        : AppColors.foreground,
-                  ),
-                ),
-                const Gap(8),
-              ],
-            ),
-          ),
-          const Gap(16),
-          _ClassHeroIcon(status: status),
-        ],
-      ),
+Future<void> _openCalendar(
+  BuildContext context,
+  CohortSessionModel session,
+) async {
+  var opened = false;
+  try {
+    opened = await launchUrl(
+      addToCalendarUri(session),
+      mode: LaunchMode.externalApplication,
     );
+  } catch (_) {
+    opened = false;
   }
-}
-
-class _ClassHeroIcon extends StatelessWidget {
-  const _ClassHeroIcon({required this.status});
-
-  final SessionStatusSnapshot status;
-
-  @override
-  Widget build(BuildContext context) {
-    final tint = _statusTone(status);
-    return Container(
-      width: 82,
-      height: 82,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.14),
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: Icon(_statusIcon(status), color: tint, size: 34),
-    );
+  if (!opened && context.mounted) {
+    showAppSnackBar(context, 'Could not open your calendar.');
   }
-}
-
-class _ClassAvailabilityStrip extends StatelessWidget {
-  const _ClassAvailabilityStrip({required this.session});
-
-  final CohortSessionModel session;
-
-  @override
-  Widget build(BuildContext context) {
-    final status = resolveSessionStatus(session);
-    final tint = _statusTone(status);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: tint.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        children: [
-          Icon(_statusIcon(status), color: tint, size: 20),
-          const Gap(12),
-          Expanded(
-            child: Text(
-              status.actionState == SessionActionState.watchRecording
-                  ? 'Recording access is ready and will stay inside the app player.'
-                  : status.actionState == SessionActionState.joinLive
-                  ? 'Live access is open now. Join from the primary button below.'
-                  : status.actionState == SessionActionState.startsSoon
-                  ? 'The join button unlocks automatically when the countdown is up.'
-                  : status.actionState == SessionActionState.awaitingRecording
-                  ? 'Class has ended. Recording will appear here once published.'
-                  : 'A join link has not been published yet for this session.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: _muted(context),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ClassBadge extends StatelessWidget {
-  const _ClassBadge({
-    required this.label,
-    required this.tint,
-    required this.icon,
-  });
-
-  final String label;
-  final Color tint;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = isDark
-        ? Color.lerp(tint, Colors.white, 0.22) ?? tint
-        : tint;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: isDark
-            ? tint.withValues(alpha: 0.22)
-            : tint.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: isDark
-              ? tint.withValues(alpha: 0.3)
-              : tint.withValues(alpha: 0.12),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: foreground),
-          const Gap(6),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ClassMeta extends StatelessWidget {
-  const _ClassMeta({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconTone = isDark ? AppColors.tealLight : AppColors.tealDark;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.darkMuted.withValues(alpha: 0.82)
-            : AppColors.muted.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.06)
-              : AppColors.deepBlue.withValues(alpha: 0.05),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: iconTone),
-              const Gap(8),
-              Flexible(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: _muted(context),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const Gap(8),
-          Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLive = label == 'Live';
-    final tone = isLive ? AppColors.teal : AppColors.deepBlue;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: isDark
-            ? tone.withValues(alpha: 0.22)
-            : tone.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: isDark
-              ? tone.withValues(alpha: 0.3)
-              : tone.withValues(alpha: 0.12),
-        ),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: isDark ? Color.lerp(tone, Colors.white, 0.18) ?? tone : tone,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-String _statusLabel(CohortSessionModel session) {
-  final status = resolveSessionStatus(session);
-  return switch (status.actionState) {
-    SessionActionState.joinLive => 'Live',
-    SessionActionState.watchRecording => 'Recording',
-    SessionActionState.startsSoon => 'Upcoming',
-    SessionActionState.awaitingRecording => 'Completed',
-    SessionActionState.awaitingJoinLink => 'Upcoming',
-  };
 }
 
 Future<void> _openJoinLink(BuildContext context, String url) async {
@@ -543,47 +382,14 @@ List<CourseResource> _classResourcesForSession({
   }).toList();
 }
 
-String _accessLabel(CohortSessionModel session) {
-  final status = resolveSessionStatus(session);
-  return switch (status.actionState) {
-    SessionActionState.watchRecording => 'Watch recorded session',
-    SessionActionState.joinLive => 'Join live class',
-    SessionActionState.startsSoon => 'Class starts soon',
-    SessionActionState.awaitingRecording => 'Await recording link',
-    SessionActionState.awaitingJoinLink => 'Awaiting join link',
-  };
-}
-
-String _accessStatusText(CohortSessionModel session) {
-  final status = resolveSessionStatus(session);
-  return switch (status.actionState) {
-    SessionActionState.watchRecording => 'Recording ready',
-    SessionActionState.joinLive => 'Live now',
-    SessionActionState.startsSoon => 'Upcoming',
-    SessionActionState.awaitingRecording => 'Completed',
-    SessionActionState.awaitingJoinLink => 'Pending link',
-  };
-}
-
-IconData _accessIcon(CohortSessionModel session) {
-  final status = resolveSessionStatus(session);
-  return switch (status.actionState) {
-    SessionActionState.watchRecording => Icons.play_circle_outline_rounded,
-    SessionActionState.joinLive => Icons.videocam_outlined,
-    SessionActionState.startsSoon => Icons.timelapse_outlined,
-    SessionActionState.awaitingRecording => Icons.schedule_outlined,
-    SessionActionState.awaitingJoinLink => Icons.link_rounded,
-  };
-}
-
 String _primaryActionLabel(CohortSessionModel session) {
   final status = resolveSessionStatus(session);
   return switch (status.actionState) {
-    SessionActionState.watchRecording => 'Watch Recorded Session',
-    SessionActionState.joinLive => 'Join Live Class',
-    SessionActionState.startsSoon => 'Class Starts Soon',
-    SessionActionState.awaitingRecording => 'Back to Classes',
-    SessionActionState.awaitingJoinLink => 'Back to Classes',
+    SessionActionState.watchRecording => 'Watch recording',
+    SessionActionState.joinLive => 'Join class',
+    SessionActionState.startsSoon => 'Class starts soon',
+    SessionActionState.awaitingRecording => 'Recording coming soon',
+    SessionActionState.awaitingJoinLink => 'Join link coming soon',
   };
 }
 
@@ -609,10 +415,8 @@ VoidCallback? _primaryAction({
   if (status.actionState == SessionActionState.joinLive) {
     return () => _openJoinLink(context, session.joinUrl);
   }
-  if (status.actionState == SessionActionState.startsSoon) {
-    return null;
-  }
-  return () => context.pop();
+  // Nothing to do yet: the button shows what's coming.
+  return null;
 }
 
 Color _muted(BuildContext context) {
@@ -621,22 +425,3 @@ Color _muted(BuildContext context) {
       : const Color(0xFF50627E);
 }
 
-Color _statusTone(SessionStatusSnapshot status) {
-  return switch (status.actionState) {
-    SessionActionState.joinLive => AppColors.teal,
-    SessionActionState.startsSoon => AppColors.deepBlue,
-    SessionActionState.watchRecording => AppColors.orange,
-    SessionActionState.awaitingRecording => AppColors.orange,
-    SessionActionState.awaitingJoinLink => AppColors.deepBlueLight,
-  };
-}
-
-IconData _statusIcon(SessionStatusSnapshot status) {
-  return switch (status.actionState) {
-    SessionActionState.joinLive => Icons.videocam_rounded,
-    SessionActionState.startsSoon => Icons.timelapse_rounded,
-    SessionActionState.watchRecording => Icons.play_circle_rounded,
-    SessionActionState.awaitingRecording => Icons.schedule_rounded,
-    SessionActionState.awaitingJoinLink => Icons.link_rounded,
-  };
-}

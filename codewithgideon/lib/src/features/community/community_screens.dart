@@ -22,6 +22,7 @@ import 'models/mentor_request_model.dart';
 import 'state/community_notifications_provider.dart';
 import 'state/community_spaces_provider.dart';
 import 'state/mentor_request_provider.dart';
+import 'widgets/message_text.dart';
 
 /// The Chat tab: the conversation with Gideon, or the cohort's community
 /// rooms.
@@ -186,6 +187,9 @@ class _CommunityRooms extends ConsumerWidget {
   }
 }
 
+/// A community room. Rooms are groups outside the app (WhatsApp, Discord),
+/// so this shows the room, Gideon's latest updates for the intake, and the
+/// button that opens the group.
 class ClassChatScreen extends ConsumerWidget {
   const ClassChatScreen({super.key, required this.channelId});
 
@@ -194,84 +198,168 @@ class ClassChatScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final space = ref.watch(communitySpaceByIdProvider(channelId));
+    final updates = ref
+        .watch(cohortMessagesProvider)
+        .maybeWhen(
+          data: (items) => items,
+          orElse: () => const <CohortMessageModel>[],
+        );
+    final theme = Theme.of(context);
+    final muted = theme.brightness == Brightness.dark
+        ? AppColors.darkMutedForeground
+        : AppColors.mutedForeground;
+
     return AppScreen(
       body: SafeArea(
-        top: false,
-        bottom: false,
         child: space == null
             ? AppEmptyState(
-                title: 'Space unavailable',
-                message:
-                    'This student space is not available for your cohort right now.',
+                title: 'Room unavailable',
+                message: 'This room is not open for your intake right now.',
                 icon: Icons.forum_outlined,
                 action: AppButton(
-                  label: 'Back to Community',
+                  label: 'Back to Chat',
                   expanded: false,
                   onPressed: () => context.go('/community'),
                 ),
               )
-            : Padding(
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PremiumPageHeader(
-                      title: space.title,
-                      subtitle: space.cohortLabel?.trim().isNotEmpty == true
-                          ? space.cohortLabel
-                          : 'Student space',
-                      leading: PremiumIconButton(
-                        icon: Icons.arrow_back_rounded,
-                        onTap: () => context.pop(),
-                      ),
-                    ),
-                    const Gap(18),
-                    AppCard(
-                      radius: 28,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Row(
+                      children: [
+                        Semantics(
+                          button: true,
+                          label: 'Back',
+                          child: InkWell(
+                            onTap: () => context.pop(),
+                            customBorder: const CircleBorder(),
+                            child: CircleAvatar(
+                              radius: 22,
+                              backgroundColor: theme.cardColor,
+                              child: Icon(
+                                Icons.arrow_back_rounded,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Gap(12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  color: AppColors.deepBlue.withValues(
-                                    alpha: 0.1,
+                              Text(
+                                space.title,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              if (space.cohortLabel?.trim().isNotEmpty == true)
+                                Text(
+                                  space.cohortLabel!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: muted,
                                   ),
-                                  borderRadius: BorderRadius.circular(18),
                                 ),
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  space.icon,
-                                  color: AppColors.deepBlueDark,
-                                ),
-                              ),
-                              const Gap(14),
-                              Expanded(
-                                child: Text(
-                                  space.description,
-                                  style: Theme.of(context).textTheme.bodyMedium
-                                      ?.copyWith(
-                                        color: AppColors.mutedForeground,
-                                        height: 1.55,
-                                      ),
-                                ),
-                              ),
                             ],
                           ),
-                          const Gap(18),
-                          AppButton(
-                            label: space.actionLabel,
-                            onPressed: () =>
-                                _openCommunitySpace(context, space),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                      children: [
+                        if (space.description.trim().isNotEmpty) ...[
+                          Text(
+                            space.description,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: muted,
+                              height: 1.5,
+                            ),
+                          ),
+                          const Gap(16),
+                        ],
+                        for (final (index, update) in updates.take(3).indexed)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: index == 0
+                                    ? AppColors.orange.withValues(alpha: 0.12)
+                                    : theme.cardColor,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    index == 0
+                                        ? 'PINNED BY GIDEON'
+                                        : 'FROM GIDEON',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: index == 0
+                                          ? AppColors.orange
+                                          : AppColors.teal,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                  if (update.title.trim().isNotEmpty) ...[
+                                    const Gap(4),
+                                    Text(
+                                      update.title,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
+                                  ],
+                                  const Gap(4),
+                                  Text(
+                                    update.body,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                  if (update.hasCta) ...[
+                                    const Gap(6),
+                                    TextButton(
+                                      onPressed: () => launchUrl(
+                                        Uri.parse(update.ctaUrl),
+                                        mode: LaunchMode.externalApplication,
+                                      ),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: AppColors.teal,
+                                        padding: EdgeInsets.zero,
+                                      ),
+                                      child: Text(update.ctaLabel),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (updates.isEmpty)
+                          Text(
+                            'Updates from Gideon for your intake show here.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: AppButton(
+                      label: space.actionLabel,
+                      leading: Icon(space.icon, color: Colors.white),
+                      onPressed: () => _openCommunitySpace(context, space),
+                    ),
+                  ),
+                ],
               ),
       ),
     );
@@ -309,6 +397,7 @@ class _AskMentorScreenState extends ConsumerState<AskMentorScreen> {
   final List<MentorChatMessage> _optimisticMessages = <MentorChatMessage>[];
   final Set<String> _locallyReadMentorReplyIds = <String>{};
   bool _isSending = false;
+  final FocusNode _composerFocus = FocusNode();
 
   /// Screenshots chosen for the next message (the server takes up to 3).
   final List<XFile> _picked = <XFile>[];
@@ -320,6 +409,7 @@ class _AskMentorScreenState extends ConsumerState<AskMentorScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _composerFocus.dispose();
     super.dispose();
   }
 
@@ -439,10 +529,10 @@ class _AskMentorScreenState extends ConsumerState<AskMentorScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
                         child: Column(
                           children: [
-                            if (mergedMessages.isEmpty) ...[
-                              _MentorIntroBubble(isDark: isDark),
-                              const _MentorEmptyConversation(),
-                            ],
+                            if (mergedMessages.isEmpty)
+                              _MentorEmptyConversation(
+                                onAsk: _composerFocus.requestFocus,
+                              ),
                           ],
                         ),
                       ),
@@ -541,6 +631,7 @@ class _AskMentorScreenState extends ConsumerState<AskMentorScreen> {
                     Expanded(
                       child: TextField(
                         controller: _controller,
+                        focusNode: _composerFocus,
                         minLines: 1,
                         maxLines: 5,
                         style: theme.textTheme.bodyMedium,
@@ -1755,67 +1846,62 @@ Color _contextMutedColor(BuildContext context) {
       : AppColors.mutedForeground;
 }
 
-class _MentorIntroBubble extends StatelessWidget {
-  const _MentorIntroBubble({required this.isDark});
-
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isDark
-              ? AppColors.darkSurface
-              : AppColors.deepBlue.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isDark
-                ? AppColors.darkBorder
-                : AppColors.deepBlue.withValues(alpha: 0.08),
-          ),
-        ),
-        child: Text(
-          'Send your question when you are ready. Mentor replies will appear here in this conversation.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: isDark ? AppColors.darkForeground : AppColors.deepBlue,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
+/// "Stuck on something?": shown before the first message.
 class _MentorEmptyConversation extends StatelessWidget {
-  const _MentorEmptyConversation();
+  const _MentorEmptyConversation({required this.onAsk});
+
+  final VoidCallback onAsk;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.brightness == Brightness.dark
+        ? AppColors.darkMutedForeground
+        : AppColors.mutedForeground;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 42),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
       child: Column(
         children: [
-          Icon(
-            Icons.mark_chat_unread_outlined,
-            color: AppColors.mutedForeground.withValues(alpha: 0.7),
-            size: 28,
+          CircleAvatar(
+            radius: 60,
+            backgroundColor: AppColors.teal.withValues(alpha: 0.12),
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: theme.cardColor,
+                shape: BoxShape.circle,
+                boxShadow: AppShadows.card,
+              ),
+              child: const Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 34,
+                color: AppColors.teal,
+              ),
+            ),
           ),
-          const Gap(10),
+          const Gap(18),
           Text(
-            'Start the conversation',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const Gap(6),
-          Text(
-            'Ask about the class, your code, or what to do next. We will keep the thread here for follow-up.',
+            'Stuck on something?',
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const Gap(8),
+          Text(
+            'Ask Gideon anything about your classes. Add a screenshot and he will see exactly what you see.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: muted,
+              height: 1.5,
+            ),
+          ),
+          const Gap(18),
+          AppButton(
+            label: 'Ask your first question',
+            expanded: false,
+            onPressed: onAsk,
           ),
         ],
       ),
@@ -1931,8 +2017,9 @@ class _MentorChatBubble extends StatelessWidget {
                   ),
                   const Gap(8),
                 ],
-                Text(
-                  message.body,
+                MessageText(
+                  text: message.body,
+                  mine: isMine,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: isMine
                         ? Colors.white

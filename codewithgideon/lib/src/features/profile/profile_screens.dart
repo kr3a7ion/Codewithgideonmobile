@@ -225,7 +225,7 @@ class ProfileScreen extends ConsumerWidget {
                         subtitle: authState.isEmailVerified
                             ? 'Email verified'
                             : 'Email not verified yet',
-                        onTap: () => context.push('/settings'),
+                        onTap: () => context.push('/security'),
                       ),
                       for (final link in _contactLinks) ...[
                         const Divider(height: 1),
