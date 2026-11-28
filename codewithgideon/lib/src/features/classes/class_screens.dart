@@ -292,7 +292,7 @@ class ClassDetailsScreen extends ConsumerWidget {
                   top: false,
                   minimum: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   child: InkWell(
-                    onTap: () => context.push('/mentor/${session.id}'),
+                    onTap: () => context.push('/mentor/${current.id}'),
                     borderRadius: BorderRadius.circular(999),
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
