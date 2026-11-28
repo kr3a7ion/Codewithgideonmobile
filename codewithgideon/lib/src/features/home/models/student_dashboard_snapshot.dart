@@ -1,10 +1,13 @@
 import '../../../core/models/learning_models.dart';
+import '../../../core/widgets/course_ring.dart';
 import '../../catalog/models/course_model.dart';
 import '../../catalog/models/path_model.dart';
 import '../../cohorts/models/active_cohort_model.dart';
 import '../../cohorts/models/cohort_session_model.dart';
 import '../../cohorts/presentation/session_status.dart';
 import '../../student/models/student_profile_model.dart';
+
+export '../../../core/widgets/course_ring.dart' show CourseWeekState;
 
 class StudentDashboardSnapshot {
   const StudentDashboardSnapshot({
@@ -81,6 +84,27 @@ class StudentDashboardSnapshot {
 
   CohortSessionModel? get heroSession {
     return liveSession ?? nextSession ?? latestUnlockedSession;
+  }
+
+  /// The week the student is on: the live or next class, else the last paid
+  /// week. Null while payment is pending.
+  int? get currentWeek {
+    if (hasAnyPending || paidWeeks == 0) return null;
+    final week = (liveSession ?? nextSession)?.week ?? paidWeeks;
+    return week.clamp(1, totalProgramWeeks < 1 ? 1 : totalProgramWeeks);
+  }
+
+  /// One entry per course week, for the course ring on Today.
+  List<CourseWeekState> get weekStates {
+    final current = currentWeek;
+    return List.generate(totalProgramWeeks < 1 ? 1 : totalProgramWeeks, (i) {
+      final week = i + 1;
+      if (week > paidWeeks) return CourseWeekState.locked;
+      if (current == null) return CourseWeekState.unlocked;
+      if (week < current) return CourseWeekState.done;
+      if (week == current) return CourseWeekState.current;
+      return CourseWeekState.unlocked;
+    });
   }
 
   String get heroLabel {

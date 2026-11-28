@@ -6,6 +6,7 @@ import '../core/state/app_providers.dart';
 import '../core/widgets/app_scaffold.dart';
 // ...existing code...
 import '../features/classes/class_screens.dart';
+import '../features/classes/learn_screen.dart';
 import '../features/community/community_screens.dart';
 import '../features/community/models/mentor_request_model.dart';
 import '../features/entry/entry_screens.dart';
@@ -13,6 +14,7 @@ import '../features/home/dashboard_screen.dart';
 import '../features/payment/models/payment_checkout_model.dart';
 import '../features/payment/payment_screen.dart';
 import '../features/profile/profile_screens.dart';
+import '../features/profile/security_screen.dart';
 import '../features/recorded/recorded_screens.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -220,7 +222,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/classes',
-                builder: (context, state) => const ClassListScreen(),
+                builder: (context, state) => const LearnScreen(),
               ),
             ],
           ),
@@ -229,7 +231,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/community',
-                builder: (context, state) => const CommunityChannelsScreen(),
+                builder: (context, state) => const ChatScreen(),
               ),
             ],
           ),
@@ -270,6 +272,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => AskMentorScreen(
           sessionId: state.pathParameters['sessionId']!,
           contextType: MentorRequestContext.recorded,
+          initialText: momentPrefix(state.uri.queryParameters['at']),
         ),
       ),
       GoRoute(
@@ -307,6 +310,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
+        path: '/security',
+        builder: (context, state) => const SecurityScreen(),
+      ),
+      GoRoute(
         path: '/privacy',
         builder: (context, state) => const PrivacyPolicyScreen(),
       ),
@@ -336,4 +343,16 @@ String _initialPaymentLocation() {
 
 bool _pendingEnrollmentAllowedLocation(String location) {
   return location == '/dashboard' || location == '/profile';
+}
+
+/// "At 31:40: " for a question about a moment in a recording, so Gideon sees
+/// the time in the message itself. Empty when there is no valid time.
+String momentPrefix(String? seconds) {
+  final total = int.tryParse(seconds ?? '');
+  if (total == null || total <= 0) return '';
+  final h = total ~/ 3600;
+  final m = (total % 3600) ~/ 60;
+  final s = (total % 60).toString().padLeft(2, '0');
+  final clock = h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$s' : '$m:$s';
+  return 'At $clock: ';
 }

@@ -52,7 +52,10 @@ jobs:
       - name: Analyze
         run: |
           set +e
-          flutter analyze > analyze.txt 2>&1
+          # On the latest SDK only errors and warnings fail the job: 3.47
+          # deprecates package:flutter/material.dart (info), and moving to
+          # material_ui belongs with the upgrade of the pinned version.
+          flutter analyze ${{ matrix.flutter == 'any' && '--no-fatal-infos' || '' }} > analyze.txt 2>&1
           code=$?
           cat analyze.txt
           if [ "$code" -ne 0 ]; then
