@@ -67,7 +67,16 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.viewPaddingOf(context).bottom + 96;
 
-    return AppScreen(
+    // System back on Review and pay goes back to the weeks step, and does
+    // nothing while a payment is being confirmed.
+    return PopScope(
+      canPop: !_reviewing && !_processing && _confirmedKind == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _reviewing && !_processing) {
+          setState(() => _reviewing = false);
+        }
+      },
+      child: AppScreen(
       body: Stack(
         children: [
           SafeArea(
@@ -157,6 +166,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             ),
         ],
       ),
+    ),
     );
   }
 
