@@ -17,6 +17,8 @@ import '../cohorts/presentation/session_status.dart';
 import '../community/models/mentor_request_model.dart';
 import '../community/state/community_notifications_provider.dart';
 import '../community/state/mentor_request_provider.dart';
+import '../profile/badge_medal.dart';
+import '../profile/profile_screens.dart' show latestEarnedBadge;
 import '../recorded/data/watch_progress_repository.dart';
 import '../student/models/pending_payment_model.dart';
 import 'get_set_up.dart';
@@ -257,10 +259,16 @@ class _CourseRing extends StatelessWidget {
     final done = states.where((s) => s == CourseWeekState.done).length;
     final unlocked = states.where((s) => s == CourseWeekState.unlocked).length;
     final locked = _lockedColor(context);
+    final badge = latestEarnedBadge(snapshot);
 
     return Column(
       children: [
-        Semantics(
+        SizedBox(
+          height: 236,
+          child: Stack(
+            children: [
+              Center(
+                child: Semantics(
           label: current == null
               ? 'Your weeks unlock once payment is confirmed'
               : 'Week $current of ${states.length}',
@@ -299,6 +307,12 @@ class _CourseRing extends StatelessWidget {
               ),
             ),
           ),
+        )
+              ),
+              if (badge != null)
+                Positioned(top: 8, right: 0, child: _BadgeChip(badge: badge)),
+            ],
+          ),
         ),
         const Gap(14),
         if (current == null)
@@ -321,6 +335,47 @@ class _CourseRing extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// The newest earned badge, pinned beside the ring; opens the badges page.
+class _BadgeChip extends StatelessWidget {
+  const _BadgeChip({required this.badge});
+
+  final ({String title, String tier, Color color}) badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: 'Latest badge: ${badge.title}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => context.push('/certificates'),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: AppShadows.card,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BadgeMedal(tier: badge.tier, color: badge.color, size: 22),
+              const Gap(6),
+              Text(
+                badge.title,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -415,14 +415,39 @@ class BrandMark extends StatelessWidget {
     this.size = 112,
     this.showBadge = true,
     this.isCircular = false,
+    this.bare = false,
   });
 
   final double size;
   final bool showBadge;
   final bool isCircular;
 
+  /// Just the outlined mark, no tile: teal bubble, navy code sign.
+  final bool bare;
+
+  static String _bareMark(String code) =>
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="364 265 283 297">'
+      '<path d="M416 492H427.5V553L501 492H595A43 43 0 0 0 638 449V317A43 43 0 0 0 595 274H416A43 43 0 0 0 373 317V449A43 43 0 0 0 416 492Z" fill="none" stroke="#12808A" stroke-width="16" stroke-linejoin="round"/>'
+      '<path d="M467 346.5L425.5 388L467 429.5M548.5 346.5L589.5 388L548.5 429.5M524.5 329.5L488.5 442.5" fill="none" stroke="$code" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>'
+      '</svg>';
+
   @override
   Widget build(BuildContext context) {
+    if (bare) {
+      return Semantics(
+        label: 'CodeWithGideon logo',
+        image: true,
+        child: SvgPicture.string(
+          _bareMark(
+            Theme.of(context).brightness == Brightness.dark
+                ? '#FFFFFF'
+                : '#0F2B5B',
+          ),
+          width: size,
+          height: size,
+        ),
+      );
+    }
     return SizedBox(
       width: size,
       height: size,

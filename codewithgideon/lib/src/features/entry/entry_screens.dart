@@ -309,7 +309,7 @@ class WelcomeScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const BrandMark(size: 48, showBadge: false),
+                        const BrandMark(size: 48, showBadge: false, bare: true),
                         const Gap(20),
                         Center(
                           child: SizedBox.square(

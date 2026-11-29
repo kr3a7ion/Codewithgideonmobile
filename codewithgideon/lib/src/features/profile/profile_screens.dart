@@ -732,6 +732,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
   }
 }
 
+/// The newest badge the student has earned, for the chip on Today; null
+/// before the first one.
+({String title, String tier, Color color})? latestEarnedBadge(
+  StudentDashboardSnapshot dashboard,
+) {
+  final journey = _BadgeJourney(dashboard);
+  if (journey.earned == 0) return null;
+  final badge = journey.badges[journey.earned - 1];
+  return (title: badge.title, tier: badge.tier, color: badge.color);
+}
+
 /// Which badges exist for the course, how many are earned, and what each
 /// one's state and status line are.
 class _BadgeJourney {
