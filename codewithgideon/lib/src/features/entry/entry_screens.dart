@@ -344,7 +344,10 @@ class WelcomeScreen extends ConsumerWidget {
                         const Gap(28),
                         Text(
                           'Learn to build apps, live, one week at a time.',
-                          style: theme.textTheme.displaySmall,
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            fontSize: 34,
+                            letterSpacing: -1,
+                          ),
                         ),
                         const Gap(14),
                         Text(

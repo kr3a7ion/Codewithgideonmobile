@@ -433,11 +433,12 @@ class _ClassCard extends StatelessWidget {
           Row(
             children: [
               pill,
-              const Spacer(),
+              const Gap(8),
               if (trailing != null)
-                Flexible(
+                Expanded(
                   child: Text(
                     trailing,
+                    textAlign: TextAlign.end,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
