@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../core/network/api_client.dart';
 import '../models/active_cohort_model.dart';
@@ -80,16 +81,25 @@ class CohortRepository {
     if (cohortKey.trim().isEmpty || pathId.trim().isEmpty || paidWeeks < 1) {
       return <CohortSessionModel>[];
     }
-    final snapshot = await _firebaseFirestore
-        .collection('cohorts')
-        .doc(cohortKey)
-        .collection('sessions')
-        .where('pathId', isEqualTo: pathId)
-        .where('isPublished', isEqualTo: true)
-        .where('week', isLessThanOrEqualTo: paidWeeks)
-        .orderBy('week')
-        .get();
-    return _mapSessions(cohortKey, snapshot.docs);
+    try {
+      final snapshot = await _firebaseFirestore
+          .collection('cohorts')
+          .doc(cohortKey)
+          .collection('sessions')
+          .where('pathId', isEqualTo: pathId)
+          .where('isPublished', isEqualTo: true)
+          .where('week', isLessThanOrEqualTo: paidWeeks)
+          .orderBy('week')
+          .get();
+      return _mapSessions(cohortKey, snapshot.docs);
+    } on FirebaseException catch (error) {
+      // The rules refuse classes the student can't see (not paid, another
+      // intake). Like the website, show no classes instead of failing the
+      // whole screen; everything else on Today and Me still loads.
+      if (error.code != 'permission-denied') rethrow;
+      debugPrint('Classes refused for cohort $cohortKey: ${error.message}');
+      return <CohortSessionModel>[];
+    }
   }
 
   List<CohortSessionModel> _mapSessions(

@@ -81,7 +81,9 @@ class ProfileScreen extends ConsumerWidget {
           child: AppErrorState(
             compact: true,
             title: 'Profile unavailable',
-            message: 'We could not load your profile right now.',
+            message:
+                'We could not load your profile right now.\n'
+                '(${loadErrorReason(error)})',
             onRetry: () => ref.refresh(dashboardSnapshotProvider),
           ),
         ),

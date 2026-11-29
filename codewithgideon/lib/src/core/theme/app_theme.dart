@@ -181,11 +181,15 @@ class AppTheme {
         fontSize: 13,
         fontWeight: FontWeight.w700,
         letterSpacing: 0,
+        // Set, so labels never pick up white from a surrounding widget.
+        color: AppColors.foreground,
       ),
       labelMedium: GoogleFonts.manrope(
         fontSize: 12,
         fontWeight: FontWeight.w700,
         letterSpacing: 0,
+        // Set, so labels never pick up white from a surrounding widget.
+        color: AppColors.foreground,
       ),
       labelSmall: GoogleFonts.manrope(
         fontSize: 11,

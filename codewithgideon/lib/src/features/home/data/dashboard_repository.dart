@@ -2,6 +2,7 @@ import '../../../core/models/learning_models.dart';
 import '../../../core/network/api_client.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../cohorts/data/cohort_repository.dart';
+import '../../cohorts/models/active_cohort_model.dart';
 import '../../cohorts/models/cohort_session_model.dart';
 import '../../resources/data/resource_repository.dart';
 import '../../student/data/student_repository.dart';
@@ -42,9 +43,23 @@ class DashboardRepository {
         profile.pathId,
         courseId: profile.courseId,
       );
-      final activeCohort = await _cohortRepository.getActiveCohortForPath(
-        profile.pathId,
-      );
+      // The student's own intake comes first; the course's active intake is
+      // only a fallback, and a missing one must not break the whole screen.
+      ActiveCohortModel activeCohort;
+      try {
+        activeCohort = await _cohortRepository.getActiveCohortForPath(
+          profile.pathId,
+        );
+      } on StateError {
+        activeCohort = ActiveCohortModel(
+          pathId: profile.pathId,
+          pathTitle: profile.pathTitle,
+          cohortId: profile.cohortId ?? '',
+          cohortKey: profile.cohortKey ?? profile.cohortId ?? '',
+          label: profile.cohortLabel ?? 'Your intake',
+          seasonKey: '',
+        );
+      }
       // Students who haven't paid yet see no classes or resources, so don't
       // query them at all: the security rules only allow these reads for
       // enrolled students, and a rejected query would fail the whole
@@ -53,7 +68,9 @@ class DashboardRepository {
       final unlockedSessions = isLocked
           ? <CohortSessionModel>[]
           : await _cohortRepository.getUnlockedSessions(
-              cohortKey: profile.cohortKey ?? activeCohort.cohortKey,
+              cohortKey:
+                  _firstNonEmpty([profile.cohortKey, profile.cohortId]) ??
+                  activeCohort.cohortKey,
               pathId: profile.pathId,
               paidWeeks: profile.weeksToCommit,
             );
@@ -111,4 +128,11 @@ String _sessionDurationLabel(CohortSessionModel session) {
   if (minutes <= 0) return '60 min';
   if (minutes % 60 == 0) return '${minutes ~/ 60} hr';
   return '$minutes min';
+}
+
+String? _firstNonEmpty(List<String?> values) {
+  for (final value in values) {
+    if (value != null && value.trim().isNotEmpty) return value.trim();
+  }
+  return null;
 }

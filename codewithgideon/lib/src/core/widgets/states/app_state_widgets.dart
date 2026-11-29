@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 
@@ -382,4 +383,12 @@ class AppOfflineBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A short reason for a failed load, shown under the message so a
+/// screenshot is enough to tell what went wrong.
+String loadErrorReason(Object error) {
+  if (error is FirebaseException) return error.code;
+  if (error is StateError) return error.message;
+  return error.runtimeType.toString();
 }
