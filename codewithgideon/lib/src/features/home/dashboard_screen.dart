@@ -370,7 +370,12 @@ class _ClassCard extends StatelessWidget {
     final List<Widget> body;
     if (live != null) {
       session = live;
-      pill = const _Pill(label: 'LIVE NOW', color: AppColors.orange, dot: true);
+      pill = const _Pill(
+        label: 'LIVE NOW',
+        color: AppColors.orange,
+        dot: true,
+        filled: true,
+      );
       final left = live.endsAt.difference(now).inMinutes;
       trailing = left > 0 ? '$left min left' : null;
       body = [
@@ -384,7 +389,11 @@ class _ClassCard extends StatelessWidget {
       ];
     } else if (next != null) {
       session = next;
-      pill = const _Pill(label: 'NEXT CLASS', color: AppColors.teal);
+      pill = _Pill(
+        label: 'NEXT CLASS · WEEK ${next.week}',
+        color: AppColors.teal,
+        dot: true,
+      );
       trailing = formatSessionWhen(next);
       body = [
         if (!next.timeTba) ...[ClassCountdown(to: next.startsAt), const Gap(14)],
@@ -462,31 +471,40 @@ class _ClassCard extends StatelessWidget {
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.color, this.dot = false});
+  const _Pill({
+    required this.label,
+    required this.color,
+    this.dot = false,
+    this.filled = false,
+  });
 
   final String label;
   final Color color;
   final bool dot;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: dot ? color : color.withValues(alpha: 0.12),
+        color: filled ? color : color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (dot) ...[
-            const CircleAvatar(radius: 3.5, backgroundColor: AppColors.deepBlue),
+            CircleAvatar(
+              radius: 3.5,
+              backgroundColor: filled ? AppColors.deepBlue : color,
+            ),
             const Gap(6),
           ],
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: dot ? AppColors.deepBlue : color,
+              color: filled ? AppColors.deepBlue : color,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
             ),
@@ -526,12 +544,10 @@ class _QuickActions extends StatelessWidget {
                       height: 56,
                       decoration: BoxDecoration(
                         color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.deepBlue.withValues(alpha: 0.06),
-                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppColors.muted),
                       ),
-                      child: Icon(icon, color: AppColors.teal),
+                      child: Icon(icon, color: AppColors.deepBlue, size: 24),
                     ),
                     const Gap(8),
                     Text(
@@ -946,6 +962,7 @@ class _RecordingTile extends StatelessWidget {
             children: [
               Container(
                 height: 128,
+                width: double.infinity,
                 color: AppColors.deepBlue,
                 padding: const EdgeInsets.all(14),
                 child: Stack(
@@ -1153,10 +1170,22 @@ class _DashboardShimmer extends StatelessWidget {
             ),
           ],
         ),
-        Gap(22),
-        Center(child: AppShimmerBlock(width: 236, height: 236, radius: 999)),
-        Gap(36),
-        AppShimmerBlock(width: double.infinity, height: 170, radius: 28),
+        Gap(30),
+        // The ring as an outline, like the real ring before it fills in.
+        Center(
+          child: SizedBox.square(
+            dimension: 236,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: CircleBorder(
+                  side: BorderSide(color: AppColors.muted, width: 18),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Gap(16),
+        _ShimmerCard(),
         Gap(24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1168,6 +1197,31 @@ class _DashboardShimmer extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _ShimmerCard extends StatelessWidget {
+  const _ShimmerCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      radius: 28,
+      padding: const EdgeInsets.all(18),
+      shadow: AppShadows.card,
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppShimmerBlock(width: 110, height: 20, radius: 999),
+          Gap(14),
+          AppShimmerBlock(width: 260, height: 18, radius: 999),
+          Gap(12),
+          AppShimmerBlock(width: 200, height: 18, radius: 999),
+          Gap(14),
+          AppShimmerBlock(width: double.infinity, height: 50, radius: 26),
+        ],
+      ),
     );
   }
 }

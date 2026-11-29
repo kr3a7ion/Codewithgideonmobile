@@ -1915,7 +1915,8 @@ class _MentorEmptyConversation extends StatelessWidget {
           Text(
             'Stuck on something?',
             textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
+            style: theme.textTheme.headlineLarge?.copyWith(
+              fontSize: 28,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1971,6 +1972,8 @@ class _MentorDayChip extends StatelessWidget {
   }
 }
 
+final _momentPrefix = RegExp(r'^At (\d{1,2}(?::\d{2}){1,2}): ');
+
 class _MentorChatBubble extends StatelessWidget {
   const _MentorChatBubble({required this.message});
 
@@ -1980,6 +1983,12 @@ class _MentorChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMine = message.isMine;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // "At 31:40: question" (sent from a recording) shows the time as a chip.
+    final match = _momentPrefix.firstMatch(message.body);
+    final moment = match?.group(1);
+    final body = match == null
+        ? message.body
+        : message.body.substring(match.end);
     final bubbleColor = isMine
         ? (isDark ? AppColors.tealDark : AppColors.teal)
         : (isDark ? AppColors.darkSurface : AppColors.surface);
@@ -2021,15 +2030,27 @@ class _MentorChatBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!isMine) ...[
-                  Text(
-                    message.senderName,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: isDark ? AppColors.tealLight : AppColors.tealDark,
-                      fontWeight: FontWeight.w800,
+                if (moment != null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isMine
+                          ? Colors.white.withValues(alpha: 0.18)
+                          : AppColors.teal.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      moment,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: isMine ? Colors.white : AppColors.teal,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  const Gap(4),
+                  const Gap(8),
                 ],
                 for (final url in message.imageUrls) ...[
                   GestureDetector(
@@ -2049,7 +2070,7 @@ class _MentorChatBubble extends StatelessWidget {
                   const Gap(8),
                 ],
                 MessageText(
-                  text: message.body,
+                  text: body,
                   mine: isMine,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: isMine
@@ -2169,7 +2190,7 @@ String _formatMentorMessageTime(DateTime timestamp) {
   if (difference.inDays == 0) {
     final hour = timestamp.hour % 12 == 0 ? 12 : timestamp.hour % 12;
     final minute = timestamp.minute.toString().padLeft(2, '0');
-    final meridiem = timestamp.hour >= 12 ? 'PM' : 'AM';
+    final meridiem = timestamp.hour >= 12 ? 'pm' : 'am';
     return '$hour:$minute $meridiem';
   }
   return '${timestamp.day}/${timestamp.month}/${timestamp.year}';

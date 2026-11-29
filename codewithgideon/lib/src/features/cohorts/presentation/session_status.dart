@@ -35,7 +35,7 @@ SessionStatusSnapshot resolveSessionStatus(
   final referenceTime = now ?? DateTime.now();
   if (session.timeTba) return _resolveTbaStatus(session, referenceTime);
   final scheduleLabel =
-      '${DateFormat('EEE, MMM d').format(session.startsAt)} • ${DateFormat('h:mm a').format(session.startsAt)} - ${DateFormat('h:mm a').format(session.endsAt)}';
+      '${classDay(session.startsAt)} · ${classTimeRange(session.startsAt, session.endsAt)}';
   final countdownLabel = session.startsAt.isAfter(referenceTime)
       ? _countdownLabel(session.startsAt, referenceTime)
       : null;
@@ -90,14 +90,30 @@ bool isSessionLive(CohortSessionModel session, {DateTime? now}) {
   return _isSessionLive(session, now ?? DateTime.now());
 }
 
-/// Date and time of a class for lists and cards, e.g. "Tue, Nov 4 • 7:00 PM",
-/// or "Tue, Nov 4 • Time TBA" when the hour isn't set yet.
+/// "Tue 4 Nov", the design's way of writing a class day.
+String classDay(DateTime day, {bool weekday = true}) =>
+    DateFormat(weekday ? 'EEE d MMM' : 'd MMM').format(day);
+
+/// "7:00 pm".
+String classTime(DateTime time) =>
+    DateFormat('h:mm a').format(time).toLowerCase();
+
+/// "7:00 – 8:30 pm", or "11:00 am – 12:30 pm" across noon.
+String classTimeRange(DateTime start, DateTime end) {
+  final from = classTime(start);
+  final to = classTime(end);
+  if (from.substring(from.length - 2) == to.substring(to.length - 2)) {
+    return '${from.substring(0, from.length - 3)} – $to';
+  }
+  return '$from – $to';
+}
+
+/// Date and time of a class for lists and cards, e.g. "Tue 4 Nov · 7:00 pm",
+/// or "Tue 4 Nov · Time TBA" when the hour isn't set yet.
 String formatSessionWhen(CohortSessionModel session, {bool weekday = true}) {
-  final date = DateFormat(
-    weekday ? 'EEE, MMM d' : 'MMM d',
-  ).format(session.startsAt);
-  if (session.timeTba) return '$date • Time TBA';
-  return '$date • ${DateFormat('h:mm a').format(session.startsAt)}';
+  final date = classDay(session.startsAt, weekday: weekday);
+  if (session.timeTba) return '$date · Time TBA';
+  return '$date · ${classTime(session.startsAt)}';
 }
 
 /// "Time to be announced": the day is known, the hour isn't. Like the web, the
@@ -114,7 +130,7 @@ SessionStatusSnapshot _resolveTbaStatus(
   );
   final dayEnd = day.add(const Duration(days: 1));
   final scheduleLabel =
-      '${DateFormat('EEE, MMM d').format(day)} • Time to be announced';
+      '${classDay(day)} · Time to be announced';
   final isToday = !now.isBefore(day) && now.isBefore(dayEnd);
 
   if (isToday && session.hasJoinUrl) {

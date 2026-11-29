@@ -76,7 +76,7 @@ class AppButton extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: _gradient(),
             color: _fillColor(),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(26),
             boxShadow: _boxShadow(),
             border: variant == AppButtonVariant.outline
                 ? Border.all(color: AppColors.deepBlue, width: 1.6)
@@ -90,7 +90,7 @@ class AppButton extends StatelessWidget {
                   : () {
                       onPressed?.call();
                     },
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(26),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 52),
                 child: Padding(
@@ -110,7 +110,6 @@ class AppButton extends StatelessWidget {
 
   Gradient? _gradient() {
     return switch (variant) {
-      AppButtonVariant.primary => AppGradients.primary,
       AppButtonVariant.secondary => AppGradients.accent,
       AppButtonVariant.danger => AppGradients.danger,
       _ => null,
@@ -119,6 +118,7 @@ class AppButton extends StatelessWidget {
 
   Color? _fillColor() {
     return switch (variant) {
+      AppButtonVariant.primary => AppColors.teal,
       AppButtonVariant.outline => Colors.transparent,
       AppButtonVariant.ghost => AppColors.muted,
       _ => null,
@@ -135,7 +135,6 @@ class AppButton extends StatelessWidget {
 
   List<BoxShadow>? _boxShadow() {
     return switch (variant) {
-      AppButtonVariant.primary => AppShadows.card,
       AppButtonVariant.secondary => AppShadows.card,
       AppButtonVariant.danger => AppShadows.card,
       _ => null,

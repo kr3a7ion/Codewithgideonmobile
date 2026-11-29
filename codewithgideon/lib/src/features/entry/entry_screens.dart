@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_controls.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/course_ring.dart';
+import '../../core/widgets/pinned_footer_scroll.dart';
 import '../../core/widgets/sign_up_progress.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -487,12 +488,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         children: [
           _AuthBackdrop(),
           SafeArea(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: PinnedFooterScroll(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                   _BackCircle(onTap: () => context.go('/welcome')),
                   const Gap(18),
                   Text(
@@ -555,6 +554,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       tone: _AuthStatusTone.error,
                     ),
                   ],
+                  const FooterStart(),
                   const Gap(24),
                   AppButton(
                     label: 'Sign in',
@@ -582,7 +582,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                 ],
-              ),
             ),
           ),
         ],
@@ -1260,12 +1259,10 @@ class _ContinueRegistrationScreenState
         children: [
           _AuthBackdrop(),
           SafeArea(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: PinnedFooterScroll(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                   Row(
                     children: [
                       // Leaving sign-up here signs out, as before.
@@ -1349,6 +1346,7 @@ class _ContinueRegistrationScreenState
                     _selectedGender,
                     (value) => setState(() => _selectedGender = value),
                   ),
+                  const FooterStart(),
                   const Gap(28),
                   AppButton(
                     label: 'Continue',
@@ -1374,7 +1372,6 @@ class _ContinueRegistrationScreenState
                     ),
                   ),
                 ],
-              ),
             ),
           ),
         ],
