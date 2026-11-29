@@ -120,9 +120,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 }
 
                 final requestedWeeks = _parseWeeks(checkout);
-                final pricing = ref
-                    .read(paymentRepositoryProvider)
-                    .quote(checkout: checkout, weeks: requestedWeeks);
+                final pricing = checkout.quote(requestedWeeks);
                 final isWeeksValid =
                     checkout.maxAllowedWeeks > 0 &&
                     requestedWeeks >= 1 &&
@@ -546,13 +544,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       'cohortLabel': checkout.profile.cohortLabel,
       'cohortKey': checkout.profile.cohortKey,
       'expectedAmountKobo': pricing.totalPriceKobo,
-      'baseAmountKobo': pricing.basePriceKobo,
-      'totalFeeKobo': pricing.totalFeeKobo,
-      'yourFeeShareKobo': pricing.yourFeeShareKobo,
-      'studentFeeShareKobo': pricing.studentFeeShareKobo,
-      'baseAmount': pricing.basePrice,
       'weeklyRate': pricing.weeklyRate,
-      'yourRevenue': pricing.yourRevenue,
       'app': 'codewithgideon-mobile',
       'ts': DateTime.now().millisecondsSinceEpoch,
     };
@@ -569,22 +561,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
       if (!mounted) return;
 
-      try {
-        await paymentRepository.setPendingPayment(
-          uid: checkout.profile.uid,
-          kind: checkout.kind,
-          weeks: pricing.weeks,
-          amount: pricing.totalPrice,
-          reference: initialized.reference,
-        );
-        ref.invalidate(dashboardSnapshotProvider);
-      } catch (_) {
-        if (!mounted) return;
-        showAppSnackBar(
-          context,
-          'Checkout is ready. Complete it now so your access can update immediately.',
-        );
-      }
+      // The server recorded the pending payment while starting checkout.
+      ref.invalidate(dashboardSnapshotProvider);
 
       if (!mounted) return;
       await FlutterPaystackPlus.openPaystackPopup(
@@ -598,8 +576,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         onClosed: () {
           if (!mounted) return;
           if (_paymentCompleted) return;
+          // Stay on Review and pay so they can try again.
           setState(() => _processing = false);
-          _handleExit();
         },
         onSuccess: () async {
           // Paystack has charged the card at this point. Whatever verify

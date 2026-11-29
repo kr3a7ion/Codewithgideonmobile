@@ -3,7 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/network/api_client.dart';
 import '../models/active_cohort_model.dart';
 import '../models/cohort_message_model.dart';
-import '../models/cohort_model.dart';
 import '../models/cohort_session_model.dart';
 
 class CohortRepository {
@@ -34,57 +33,6 @@ class CohortRepository {
         );
       }
       throw StateError('Your active class group is not ready yet.');
-    });
-  }
-
-  Future<List<CohortModel>> getCohorts() {
-    return _apiClient.simulateRequest(() async {
-      final snapshot = await _firebaseFirestore.collection('cohorts').get();
-      if (snapshot.docs.isEmpty) {
-        return <CohortModel>[];
-      }
-      return snapshot.docs.map((doc) {
-        final data = doc.data();
-        return CohortModel(
-          id: (data['cohortId'] as String?) ?? doc.id,
-          label: (data['label'] as String?) ?? 'Current Cohort',
-          cohortKey: (data['cohortKey'] as String?) ?? doc.id,
-          pathId: (data['pathId'] as String?) ?? '',
-          pathTitle: (data['path'] as String?) ?? 'Unknown Path',
-        );
-      }).toList();
-    });
-  }
-
-  Future<List<CohortMessageModel>> getMessagesForCohort(String cohortKey) {
-    return _apiClient.simulateRequest(() async {
-      final snapshot = await _firebaseFirestore
-          .collection('cohorts')
-          .doc(cohortKey)
-          .collection('messages')
-          .orderBy('createdAt', descending: true)
-          .get();
-      if (snapshot.docs.isEmpty) return <CohortMessageModel>[];
-
-      return snapshot.docs.map((doc) {
-        final data = doc.data();
-        final createdAtRaw = data['createdAt'];
-        final createdAt = createdAtRaw is Timestamp
-            ? createdAtRaw.toDate()
-            : DateTime.tryParse('${data['createdAt']}') ?? DateTime.now();
-
-        return CohortMessageModel(
-          id: doc.id,
-          cohortId: cohortKey,
-          cohortLabel: (data['cohortLabel'] as String?) ?? '',
-          title: (data['title'] as String?) ?? 'Announcement',
-          body: (data['body'] as String?) ?? '',
-          ctaLabel: (data['ctaLabel'] as String?) ?? '',
-          ctaUrl: (data['ctaUrl'] as String?) ?? '',
-          sentBy: (data['sentBy'] as String?) ?? 'Admin',
-          createdAt: createdAt,
-        );
-      }).toList();
     });
   }
 
@@ -142,17 +90,6 @@ class CohortRepository {
         .orderBy('week')
         .get();
     return _mapSessions(cohortKey, snapshot.docs);
-  }
-
-  Future<List<CohortSessionModel>> getSessionsForCohort(String cohortKey) {
-    return _apiClient.simulateRequest(() async {
-      final snapshot = await _firebaseFirestore
-          .collection('cohorts')
-          .doc(cohortKey)
-          .collection('sessions')
-          .get();
-      return _mapSessions(cohortKey, snapshot.docs);
-    });
   }
 
   List<CohortSessionModel> _mapSessions(

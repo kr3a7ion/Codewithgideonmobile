@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -326,20 +324,3 @@ class AppTheme {
   static BorderRadius get radiusXl => BorderRadius.circular(32);
 }
 
-BoxDecoration glassDecoration({
-  BorderRadius? borderRadius,
-  Color color = Colors.white,
-}) {
-  return BoxDecoration(
-    color: color.withValues(alpha: 0.78),
-    borderRadius: borderRadius ?? BorderRadius.circular(24),
-    border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-  );
-}
-
-BackdropFilter glassBlur({required Widget child}) {
-  return BackdropFilter(
-    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-    child: child,
-  );
-}

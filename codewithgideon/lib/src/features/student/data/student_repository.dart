@@ -14,20 +14,6 @@ class StudentRepository {
   final ApiClient _apiClient;
   final FirebaseFirestore _firebaseFirestore;
 
-  Future<StudentProfileModel> getStudentProfile(String email) {
-    return _apiClient.simulateRequest(() async {
-      final snapshot = await _firebaseFirestore
-          .collection('users')
-          .where('email', isEqualTo: email.trim())
-          .limit(1)
-          .get();
-      if (snapshot.docs.isNotEmpty) {
-        return _mapStudent(snapshot.docs.first);
-      }
-      throw StateError('We could not find your student profile yet.');
-    });
-  }
-
   Future<StudentProfileModel?> getStudentProfileByUid(String uid) {
     return _apiClient.simulateRequest(() async {
       final doc = await _firebaseFirestore.collection('users').doc(uid).get();

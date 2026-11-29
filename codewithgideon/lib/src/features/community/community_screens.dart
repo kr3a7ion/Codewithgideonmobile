@@ -198,12 +198,18 @@ class ClassChatScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final space = ref.watch(communitySpaceByIdProvider(channelId));
-    final updates = ref
+    final all = ref
         .watch(cohortMessagesProvider)
         .maybeWhen(
           data: (items) => items,
           orElse: () => const <CohortMessageModel>[],
         );
+    // Pin Gideon's newest own update; automatic class reminders follow it.
+    final pinned = all.where((u) => !_isReminder(u)).firstOrNull;
+    final updates = [
+      ?pinned,
+      ...all.where((u) => u != pinned).take(2),
+    ];
     final theme = Theme.of(context);
     final muted = theme.brightness == Brightness.dark
         ? AppColors.darkMutedForeground
@@ -282,13 +288,13 @@ class ClassChatScreen extends ConsumerWidget {
                           ),
                           const Gap(16),
                         ],
-                        for (final (index, update) in updates.take(3).indexed)
+                        for (final update in updates)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Container(
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: index == 0
+                                color: update == pinned
                                     ? AppColors.orange.withValues(alpha: 0.12)
                                     : theme.cardColor,
                                 borderRadius: BorderRadius.circular(18),
@@ -297,11 +303,13 @@ class ClassChatScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    index == 0
+                                    update == pinned
                                         ? 'PINNED BY GIDEON'
+                                        : _isReminder(update)
+                                        ? 'CLASS REMINDER'
                                         : 'FROM GIDEON',
                                     style: theme.textTheme.labelSmall?.copyWith(
-                                      color: index == 0
+                                      color: update == pinned
                                           ? AppColors.orange
                                           : AppColors.teal,
                                       fontWeight: FontWeight.w800,
@@ -390,7 +398,8 @@ class AskMentorScreen extends ConsumerStatefulWidget {
 
 const _generalMentorSessionId = 'general';
 
-class _AskMentorScreenState extends ConsumerState<AskMentorScreen> {
+class _AskMentorScreenState extends ConsumerState<AskMentorScreen>
+    with WidgetsBindingObserver {
   late final TextEditingController _controller = TextEditingController(
     text: widget.initialText,
   );
@@ -407,7 +416,22 @@ class _AskMentorScreenState extends ConsumerState<AskMentorScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // Inside the Chat tab the message bar sits above the tab bar, and drops
+  // down when the keyboard covers the tab bar. Nothing else rebuilds this
+  // screen when the keyboard opens or closes, so do it here.
+  @override
+  void didChangeMetrics() {
+    if (widget.embedded && mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _composerFocus.dispose();
     super.dispose();
@@ -2182,3 +2206,6 @@ void _showScreenshot(BuildContext context, String url) {
     ),
   );
 }
+
+/// Class reminders the server posts by itself ("starts in an hour").
+bool _isReminder(CohortMessageModel update) => update.sentBy == 'automation';
