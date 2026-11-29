@@ -147,15 +147,6 @@ SessionStatusSnapshot _resolveTbaStatus(
   );
 }
 
-String buildClassStartEstimate(CohortSessionModel session, {DateTime? now}) {
-  final referenceTime = now ?? DateTime.now();
-  final status = resolveSessionStatus(session, now: referenceTime);
-  if (status.countdownLabel != null) {
-    return '${status.countdownLabel} • ${status.scheduleLabel}';
-  }
-  return status.scheduleLabel;
-}
-
 String _countdownLabel(DateTime startsAt, DateTime now) {
   final difference = startsAt.difference(now);
   final minutes = difference.inMinutes;

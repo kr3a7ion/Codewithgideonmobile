@@ -118,9 +118,3 @@ final watchProgressProvider =
           );
     });
 
-/// Progress for one recording, or null if it hasn't been started.
-WatchProgress? progressFor(WidgetRef ref, String sessionId) {
-  return ref
-      .watch(watchProgressProvider)
-      .maybeWhen(data: (items) => items[sessionId], orElse: () => null);
-}

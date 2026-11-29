@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
@@ -13,14 +12,11 @@ import '../models/payment_checkout_model.dart';
 
 class PaymentRepository {
   PaymentRepository({
-    required FirebaseFirestore firebaseFirestore,
     required StudentRepository studentRepository,
     required CatalogRepository catalogRepository,
-  }) : _firebaseFirestore = firebaseFirestore,
-       _studentRepository = studentRepository,
+  }) : _studentRepository = studentRepository,
        _catalogRepository = catalogRepository;
 
-  final FirebaseFirestore _firebaseFirestore;
   final StudentRepository _studentRepository;
   final CatalogRepository _catalogRepository;
 
@@ -44,26 +40,6 @@ class PaymentRepository {
       courseId: profile.courseId,
     );
     return PaymentCheckoutModel(kind: kind, profile: profile, course: course);
-  }
-
-  Future<void> setPendingPayment({
-    required String uid,
-    required PaymentFlowKind kind,
-    required int weeks,
-    required int amount,
-    required String reference,
-  }) {
-    return _firebaseFirestore.collection('users').doc(uid).set({
-      'pendingPayment': {
-        'kind': kind.apiValue,
-        'status': 'Pending',
-        'weeks': weeks,
-        'amount': amount,
-        'reference': reference,
-        'createdAt': DateTime.now().millisecondsSinceEpoch,
-      },
-      'updatedAt': DateTime.now().millisecondsSinceEpoch,
-    }, SetOptions(merge: true));
   }
 
   /// Headers for the payment functions. The login token lets the server
@@ -183,28 +159,6 @@ class PaymentRepository {
       maxWeeks:
           (json['maxWeeks'] as num?)?.toInt() ?? checkout.course.durationWeeks,
       alreadyProcessed: json['alreadyProcessed'] == true,
-    );
-  }
-
-  PaymentPriceBreakdown quote({
-    required PaymentCheckoutModel checkout,
-    required int weeks,
-  }) {
-    final safeWeeks = checkout.maxAllowedWeeks <= 0
-        ? 0
-        : weeks.clamp(1, checkout.maxAllowedWeeks);
-    // The server charges the base course price (weeks x weekly rate).
-    // Any Paystack fee is added by Paystack at checkout, not by the app.
-    final basePrice = checkout.course.pricePerWeek * safeWeeks;
-    return PaymentPriceBreakdown(
-      weeks: safeWeeks,
-      weeklyRate: checkout.course.pricePerWeek,
-      basePrice: basePrice,
-      totalFee: 0,
-      yourFeeShare: 0,
-      studentFeeShare: 0,
-      totalPrice: basePrice,
-      yourRevenue: basePrice,
     );
   }
 
