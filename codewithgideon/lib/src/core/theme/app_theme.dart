@@ -5,7 +5,8 @@ class AppColors {
   static const deepBlue = Color(0xFF0F2B5B);
   static const deepBlueLight = Color(0xFF224A88);
   static const deepBlueDark = Color(0xFF08152E);
-  static const teal = Color(0xFF1698A0);
+  // The design's learn/solid.
+  static const teal = Color(0xFF12808A);
   static const tealLight = Color(0xFF73D5D2);
   static const tealDark = Color(0xFF136B72);
   static const orange = Color(0xFFFF7A45);
@@ -16,6 +17,8 @@ class AppColors {
   static const foreground = Color(0xFF10203E);
   // The website's line colour, so tracks and chips show on the background.
   static const muted = Color(0xFFDBE3EE);
+  // The design's line/strong.
+  static const line = Color(0xFFC2CDDC);
   static const mutedForeground = Color(0xFF61708A);
   static const border = Color(0x14000000);
   static const success = Color(0xFF10B981);
@@ -93,6 +96,9 @@ class AppTheme {
         onPrimary: Colors.white,
         onSecondary: Colors.white,
         onSurface: AppColors.foreground,
+        // Without these, dividers and chip borders draw near-black.
+        outline: AppColors.line,
+        outlineVariant: AppColors.muted,
         error: AppColors.danger,
       ),
     );
@@ -105,19 +111,20 @@ class AppTheme {
         height: 1.02,
         letterSpacing: 0,
       ),
+      // Page titles: the design's Display/Hero (mobile).
       displayMedium: GoogleFonts.sora(
-        fontSize: 34,
+        fontSize: 40,
         fontWeight: FontWeight.w700,
-        color: AppColors.foreground,
-        height: 1.04,
-        letterSpacing: 0,
+        color: AppColors.deepBlue,
+        height: 1.1,
+        letterSpacing: -2,
       ),
       displaySmall: GoogleFonts.sora(
-        fontSize: 29,
+        fontSize: 36,
         fontWeight: FontWeight.w700,
-        color: AppColors.foreground,
-        height: 1.08,
-        letterSpacing: 0,
+        color: AppColors.deepBlue,
+        height: 1.12,
+        letterSpacing: -1.5,
       ),
       headlineLarge: GoogleFonts.sora(
         fontSize: 26,
@@ -195,6 +202,7 @@ class AppTheme {
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 0,
+        color: AppColors.foreground,
       ),
     );
 
@@ -202,6 +210,22 @@ class AppTheme {
       textTheme: textTheme,
       cardColor: Colors.white,
       dividerColor: AppColors.border,
+      dividerTheme: const DividerThemeData(color: AppColors.muted),
+      chipTheme: ChipThemeData(
+        backgroundColor: Colors.white,
+        selectedColor: const Color(0xFFEDFAFA),
+        labelStyle: textTheme.labelLarge,
+        secondaryLabelStyle: textTheme.labelLarge?.copyWith(
+          color: AppColors.teal,
+        ),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.teal
+                : AppColors.muted,
+          ),
+        ),
+      ),
       canvasColor: AppColors.background,
       splashFactory: NoSplash.splashFactory,
       appBarTheme: const AppBarTheme(

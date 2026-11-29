@@ -145,7 +145,7 @@ class ClassDetailsScreen extends ConsumerWidget {
                                 const Gap(10),
                                 Expanded(
                                   child: Text(
-                                    formatSessionWhen(session),
+                                    status.scheduleLabel,
                                     style: theme.textTheme.titleSmall
                                         ?.copyWith(fontWeight: FontWeight.w800),
                                   ),

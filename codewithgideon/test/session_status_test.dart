@@ -81,7 +81,7 @@ void main() {
 
   test('normal classes keep their clock time', () {
     final session = _session(startsAt: DateTime(2026, 11, 4, 19));
-    expect(formatSessionWhen(session), contains('7:00 PM'));
+    expect(formatSessionWhen(session), contains('7:00 pm'));
     expect(isSessionLive(session, now: DateTime(2026, 11, 4, 19, 30)), true);
   });
 

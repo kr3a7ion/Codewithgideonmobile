@@ -17,6 +17,8 @@ import '../cohorts/presentation/session_status.dart';
 import '../community/models/mentor_request_model.dart';
 import '../community/state/community_notifications_provider.dart';
 import '../community/state/mentor_request_provider.dart';
+import '../profile/badge_medal.dart';
+import '../profile/profile_screens.dart' show latestEarnedBadge;
 import '../recorded/data/watch_progress_repository.dart';
 import '../student/models/pending_payment_model.dart';
 import 'get_set_up.dart';
@@ -257,10 +259,16 @@ class _CourseRing extends StatelessWidget {
     final done = states.where((s) => s == CourseWeekState.done).length;
     final unlocked = states.where((s) => s == CourseWeekState.unlocked).length;
     final locked = _lockedColor(context);
+    final badge = latestEarnedBadge(snapshot);
 
     return Column(
       children: [
-        Semantics(
+        SizedBox(
+          height: 236,
+          child: Stack(
+            children: [
+              Center(
+                child: Semantics(
           label: current == null
               ? 'Your weeks unlock once payment is confirmed'
               : 'Week $current of ${states.length}',
@@ -299,6 +307,12 @@ class _CourseRing extends StatelessWidget {
               ),
             ),
           ),
+        )
+              ),
+              if (badge != null)
+                Positioned(top: 8, right: 0, child: _BadgeChip(badge: badge)),
+            ],
+          ),
         ),
         const Gap(14),
         if (current == null)
@@ -321,6 +335,47 @@ class _CourseRing extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// The newest earned badge, pinned beside the ring; opens the badges page.
+class _BadgeChip extends StatelessWidget {
+  const _BadgeChip({required this.badge});
+
+  final ({String title, String tier, Color color}) badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: 'Latest badge: ${badge.title}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => context.push('/certificates'),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: AppShadows.card,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BadgeMedal(tier: badge.tier, color: badge.color, size: 22),
+              const Gap(6),
+              Text(
+                badge.title,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -370,7 +425,12 @@ class _ClassCard extends StatelessWidget {
     final List<Widget> body;
     if (live != null) {
       session = live;
-      pill = const _Pill(label: 'LIVE NOW', color: AppColors.orange, dot: true);
+      pill = const _Pill(
+        label: 'LIVE NOW',
+        color: AppColors.orange,
+        dot: true,
+        filled: true,
+      );
       final left = live.endsAt.difference(now).inMinutes;
       trailing = left > 0 ? '$left min left' : null;
       body = [
@@ -384,7 +444,11 @@ class _ClassCard extends StatelessWidget {
       ];
     } else if (next != null) {
       session = next;
-      pill = const _Pill(label: 'NEXT CLASS', color: AppColors.teal);
+      pill = _Pill(
+        label: 'NEXT CLASS · WEEK ${next.week}',
+        color: AppColors.teal,
+        dot: true,
+      );
       trailing = formatSessionWhen(next);
       body = [
         if (!next.timeTba) ...[ClassCountdown(to: next.startsAt), const Gap(14)],
@@ -424,11 +488,12 @@ class _ClassCard extends StatelessWidget {
           Row(
             children: [
               pill,
-              const Spacer(),
+              const Gap(8),
               if (trailing != null)
-                Flexible(
+                Expanded(
                   child: Text(
                     trailing,
+                    textAlign: TextAlign.end,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -462,31 +527,40 @@ class _ClassCard extends StatelessWidget {
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.color, this.dot = false});
+  const _Pill({
+    required this.label,
+    required this.color,
+    this.dot = false,
+    this.filled = false,
+  });
 
   final String label;
   final Color color;
   final bool dot;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: dot ? color : color.withValues(alpha: 0.12),
+        color: filled ? color : color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (dot) ...[
-            const CircleAvatar(radius: 3.5, backgroundColor: AppColors.deepBlue),
+            CircleAvatar(
+              radius: 3.5,
+              backgroundColor: filled ? AppColors.deepBlue : color,
+            ),
             const Gap(6),
           ],
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: dot ? AppColors.deepBlue : color,
+              color: filled ? AppColors.deepBlue : color,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
             ),
@@ -526,12 +600,10 @@ class _QuickActions extends StatelessWidget {
                       height: 56,
                       decoration: BoxDecoration(
                         color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.deepBlue.withValues(alpha: 0.06),
-                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppColors.muted),
                       ),
-                      child: Icon(icon, color: AppColors.teal),
+                      child: Icon(icon, color: AppColors.deepBlue, size: 24),
                     ),
                     const Gap(8),
                     Text(
@@ -946,6 +1018,7 @@ class _RecordingTile extends StatelessWidget {
             children: [
               Container(
                 height: 128,
+                width: double.infinity,
                 color: AppColors.deepBlue,
                 padding: const EdgeInsets.all(14),
                 child: Stack(
@@ -1153,10 +1226,22 @@ class _DashboardShimmer extends StatelessWidget {
             ),
           ],
         ),
-        Gap(22),
-        Center(child: AppShimmerBlock(width: 236, height: 236, radius: 999)),
-        Gap(36),
-        AppShimmerBlock(width: double.infinity, height: 170, radius: 28),
+        Gap(30),
+        // The ring as an outline, like the real ring before it fills in.
+        Center(
+          child: SizedBox.square(
+            dimension: 236,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: CircleBorder(
+                  side: BorderSide(color: AppColors.muted, width: 18),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Gap(16),
+        _ShimmerCard(),
         Gap(24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1168,6 +1253,31 @@ class _DashboardShimmer extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _ShimmerCard extends StatelessWidget {
+  const _ShimmerCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      radius: 28,
+      padding: const EdgeInsets.all(18),
+      shadow: AppShadows.card,
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppShimmerBlock(width: 110, height: 20, radius: 999),
+          Gap(14),
+          AppShimmerBlock(width: 260, height: 18, radius: 999),
+          Gap(12),
+          AppShimmerBlock(width: 200, height: 18, radius: 999),
+          Gap(14),
+          AppShimmerBlock(width: double.infinity, height: 50, radius: 26),
+        ],
+      ),
     );
   }
 }

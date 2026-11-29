@@ -500,11 +500,16 @@ class _LockedWeeks extends StatelessWidget {
         const _WeekNode(week: 0, state: CourseWeekState.locked),
         const Gap(14),
         Expanded(
-          child: Container(
+          child: CustomPaint(
+            foregroundPainter: _DashedBorderPainter(
+              color: _lineColor(context),
+              radius: 22,
+            ),
+            child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
+              color: Theme.of(context).cardColor.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: _lineColor(context), width: 1.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,6 +540,7 @@ class _LockedWeeks extends StatelessWidget {
                 ],
               ],
             ),
+          ),
           ),
         ),
       ],
@@ -661,6 +667,40 @@ Color _muted(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? AppColors.darkMutedForeground
     : AppColors.mutedForeground;
+
+/// The design's dashed outline for the locked-weeks card.
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(radius),
+        ).deflate(0.75),
+      );
+    const dash = 6.0;
+    const gap = 5.0;
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += dash + gap) {
+        canvas.drawPath(metric.extractPath(d, d + dash), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter old) =>
+      old.color != color || old.radius != radius;
+}
 
 Color _lineColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark

@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_controls.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/course_ring.dart';
+import '../../core/widgets/pinned_footer_scroll.dart';
 import '../../core/widgets/sign_up_progress.dart';
 import '../../core/widgets/states/app_state_widgets.dart';
 import '../entry/state/auth_provider.dart';
@@ -138,10 +139,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                     });
                     await _checkoutFuture;
                   },
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
+                  child: PinnedFooterScroll(
                     padding: EdgeInsets.fromLTRB(22, 30, 22, bottomPadding),
                     children: _reviewing
                         ? _reviewStep(checkout, pricing, isWeeksValid)
@@ -353,7 +351,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         textAlign: TextAlign.center,
         style: theme.textTheme.bodySmall?.copyWith(color: _muted(context)),
       ),
-      const Gap(28),
+      const FooterStart(),
+      const Gap(24),
       Row(
         children: [
           Expanded(
@@ -446,7 +445,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           ],
         ),
       ),
-      const Gap(28),
+      const FooterStart(),
+      const Gap(24),
       AppButton(
         label: 'Pay ${_formatNaira(pricing.totalPrice)}',
         trailing: const Icon(Icons.lock_outline_rounded, color: Colors.white),
@@ -937,14 +937,12 @@ class _SummaryRow extends StatelessWidget {
             ),
           ),
           const Gap(12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              overflow: TextOverflow.ellipsis,
-              style: style?.copyWith(
-                color: isDark ? AppColors.darkForeground : AppColors.foreground,
-              ),
+          Text(
+            value,
+            textAlign: TextAlign.end,
+            style: style?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: isDark ? AppColors.darkForeground : AppColors.deepBlue,
             ),
           ),
         ],
@@ -990,7 +988,7 @@ class _PaymentErrorState extends StatelessWidget {
 String _formatNaira(int amount) {
   final format = NumberFormat.currency(
     locale: 'en_NG',
-    symbol: 'N',
+    symbol: '₦',
     decimalDigits: 0,
   );
   return format.format(amount);

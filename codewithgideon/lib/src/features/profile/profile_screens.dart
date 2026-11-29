@@ -146,9 +146,7 @@ class ProfileScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         'Badges',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: theme.textTheme.headlineSmall,
                       ),
                     ),
                     TextButton(
@@ -732,6 +730,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
       ),
     );
   }
+}
+
+/// The newest badge the student has earned, for the chip on Today; null
+/// before the first one.
+({String title, String tier, Color color})? latestEarnedBadge(
+  StudentDashboardSnapshot dashboard,
+) {
+  final journey = _BadgeJourney(dashboard);
+  if (journey.earned == 0) return null;
+  final badge = journey.badges[journey.earned - 1];
+  return (title: badge.title, tier: badge.tier, color: badge.color);
 }
 
 /// Which badges exist for the course, how many are earned, and what each
@@ -1479,13 +1488,13 @@ class _ProfileAction extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: AppColors.teal.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: AppColors.tealDark),
+              child: Icon(icon, color: AppColors.teal, size: 22),
             ),
             const Gap(14),
             Expanded(
@@ -1495,10 +1504,11 @@ class _ProfileAction extends StatelessWidget {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const Gap(4),
+                  const Gap(2),
                   Text(
                     subtitle,
                     style: Theme.of(
