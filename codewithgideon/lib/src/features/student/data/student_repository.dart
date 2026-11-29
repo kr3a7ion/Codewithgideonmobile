@@ -145,9 +145,11 @@ class StudentRepository {
       pathId: (data['pathId'] as String?) ?? '',
       courseId: (data['courseId'] as String?) ?? '',
       weeksToCommit: (data['weeksToCommit'] as num?)?.toInt() ?? 0,
-      status: '${data['status'] ?? ''}' == 'Pending'
-          ? StudentEnrollmentState.pending
-          : StudentEnrollmentState.complete,
+      // Only "Complete" counts as paid, the same as the website and the
+      // security rules; anything else (missing, Pending) is not paid yet.
+      status: '${data['status'] ?? ''}' == 'Complete'
+          ? StudentEnrollmentState.complete
+          : StudentEnrollmentState.pending,
       joinedAt: joinedAt,
       cohortId: data['cohortId'] as String?,
       cohortLabel: data['cohortLabel'] as String?,

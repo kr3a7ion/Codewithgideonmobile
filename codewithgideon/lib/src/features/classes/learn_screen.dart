@@ -114,7 +114,11 @@ class _Segments extends StatelessWidget {
                         fontWeight: entry.key == value
                             ? FontWeight.w800
                             : FontWeight.w600,
-                        color: entry.key == value ? null : _muted(context),
+                        color: entry.key == value
+                            ? (isDark
+                                  ? AppColors.darkForeground
+                                  : AppColors.foreground)
+                            : _muted(context),
                       ),
                     ),
                   ),

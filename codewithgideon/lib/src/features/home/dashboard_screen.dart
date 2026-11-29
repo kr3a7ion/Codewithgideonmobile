@@ -68,7 +68,8 @@ class DashboardScreen extends ConsumerWidget {
             compact: true,
             title: 'Today is unavailable',
             message:
-                'We could not load your classes right now. Please try again.',
+                'We could not load your classes right now. Please try again.\n'
+                '(${loadErrorReason(error)})',
             onRetry: () => ref.refresh(dashboardSnapshotProvider),
           ),
         ),

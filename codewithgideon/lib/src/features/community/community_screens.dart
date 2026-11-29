@@ -72,6 +72,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     label,
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected
+                          ? (isDark
+                                ? AppColors.darkForeground
+                                : AppColors.foreground)
+                          : (isDark
+                                ? AppColors.darkMutedForeground
+                                : AppColors.mutedForeground),
                     ),
                   ),
                   if (dot) ...[

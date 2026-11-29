@@ -718,6 +718,13 @@ class _SheetTabs extends StatelessWidget {
                         fontWeight: i == value
                             ? FontWeight.w800
                             : FontWeight.w600,
+                        color: i == value
+                            ? (isDark
+                                  ? AppColors.darkForeground
+                                  : AppColors.foreground)
+                            : (isDark
+                                  ? AppColors.darkMutedForeground
+                                  : AppColors.mutedForeground),
                       ),
                     ),
                   ),
