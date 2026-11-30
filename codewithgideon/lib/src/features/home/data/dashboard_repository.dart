@@ -42,10 +42,9 @@ class DashboardRepository {
         profile.pathId,
         title: profile.pathTitle,
       );
-      final course = await _catalogRepository.getCourseForPath(
-        path.id,
-        courseId: profile.courseId,
-        pathTitle: path.title,
+      final course = await _catalogRepository.getStudentCourse(
+        profile,
+        path: path,
       );
       // The student's own intake comes first; the course's active intake is
       // only a fallback, and a missing one must not break the whole screen.

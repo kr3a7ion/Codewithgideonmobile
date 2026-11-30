@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../student/models/student_profile_model.dart';
 import '../models/course_model.dart';
 import '../models/path_model.dart';
 
@@ -101,6 +102,44 @@ class CatalogRepository {
       if (path.title.trim().toLowerCase() == wanted) return path;
     }
     return PathModel(id: pathId, title: title, description: '');
+  }
+
+  /// The student's course, or one built from what the student record saved
+  /// when the course document is gone (the website does the same).
+  Future<CourseModel> getStudentCourse(
+    StudentProfileModel profile, {
+    required PathModel path,
+  }) async {
+    try {
+      return await getCourseForPath(
+        path.id,
+        courseId: profile.courseId,
+        pathTitle: path.title,
+      );
+    } on StateError {
+      return courseFromProfile(profile, pathTitle: path.title);
+    }
+  }
+
+  /// shortcut: price is 0 when the student record has no weeklyRate either;
+  /// checkout refuses that, the dashboard just shows the weeks.
+  static CourseModel courseFromProfile(
+    StudentProfileModel profile, {
+    required String pathTitle,
+  }) {
+    final weeks = profile.courseDurationWeeks > 0
+        ? profile.courseDurationWeeks
+        : profile.weeksToCommit;
+    return CourseModel(
+      id: profile.courseId,
+      pathId: profile.pathId,
+      title: pathTitle,
+      durationWeeks: weeks < 1 ? 1 : weeks,
+      pricePerWeek: profile.weeklyRate,
+      priceLabel: '₦${profile.weeklyRate} / week',
+      isActive: true,
+      syllabus: const [],
+    );
   }
 
   Future<List<CourseModel>> getCourses() {

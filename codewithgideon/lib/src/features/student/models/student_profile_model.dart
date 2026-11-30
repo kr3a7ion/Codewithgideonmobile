@@ -20,6 +20,8 @@ class StudentProfileModel {
     this.cohortLabel,
     this.cohortKey,
     this.pendingPayment,
+    this.courseDurationWeeks = 0,
+    this.weeklyRate = 0,
   });
 
   final String uid;
@@ -38,6 +40,11 @@ class StudentProfileModel {
   final String? cohortLabel;
   final String? cohortKey;
   final PendingPaymentModel? pendingPayment;
+
+  /// Course length and price saved on the student when they joined; used
+  /// when the course document itself can't be found, like the website does.
+  final int courseDurationWeeks;
+  final int weeklyRate;
 
   bool get hasPendingPayment => pendingPayment?.isPending ?? false;
   bool get hasPendingInitialPayment =>
