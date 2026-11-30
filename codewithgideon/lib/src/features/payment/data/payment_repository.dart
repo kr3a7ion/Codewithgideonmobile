@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/config/payment_config.dart';
 import '../../catalog/data/catalog_repository.dart';
+import '../../catalog/models/path_model.dart';
 import '../../student/data/student_repository.dart';
 import '../../student/models/student_profile_model.dart';
 import '../models/payment_checkout_model.dart';
@@ -35,11 +36,19 @@ class PaymentRepository {
         'Student profile could not be found for payment. Please try again in a moment.',
       );
     }
-    final course = await _catalogRepository.getCourseForPath(
-      profile.pathId,
-      courseId: profile.courseId,
-      pathTitle: profile.pathTitle,
+    final course = await _catalogRepository.getStudentCourse(
+      profile,
+      path: PathModel(
+        id: profile.pathId,
+        title: profile.pathTitle,
+        description: '',
+      ),
     );
+    if (course.pricePerWeek <= 0) {
+      throw StateError(
+        "We couldn't load your course price. Please contact support before paying.",
+      );
+    }
     return PaymentCheckoutModel(kind: kind, profile: profile, course: course);
   }
 

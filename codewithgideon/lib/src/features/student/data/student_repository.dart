@@ -155,6 +155,8 @@ class StudentRepository {
       cohortLabel: data['cohortLabel'] as String?,
       cohortKey: data['cohortKey'] as String?,
       pendingPayment: pendingPayment,
+      courseDurationWeeks: (data['courseDurationWeeks'] as num?)?.toInt() ?? 0,
+      weeklyRate: (data['weeklyRate'] as num?)?.toInt() ?? 0,
     );
   }
 }
