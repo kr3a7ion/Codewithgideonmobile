@@ -334,14 +334,8 @@ class _ProtectedRecordedPlayerState
         ? null
         : YoutubePlayer(
             controller: controller,
-            showVideoProgressIndicator: true,
-            progressIndicatorColor: AppColors.teal,
-            progressColors: ProgressBarColors(
-              playedColor: AppColors.teal,
-              handleColor: AppColors.tealLight,
-              bufferedColor: Colors.grey.shade400,
-              backgroundColor: Colors.grey.shade600,
-            ),
+            // Our overlay draws the design's bar and times.
+            showVideoProgressIndicator: false,
             onReady: () {
               if (mounted) {
                 setState(() => _isLoading = false);
@@ -567,8 +561,8 @@ class _RecordedPlayerLayoutState extends State<_RecordedPlayerLayout> {
                         const Gap(6),
                         Text(
                           session.title,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            fontSize: 30,
                           ),
                         ),
                         const Gap(14),
@@ -982,6 +976,8 @@ class _SecurePlayerOverlay extends StatefulWidget {
 class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
   Timer? _hideTimer;
   bool _controlsVisible = true;
+  // Where the thumb is while the student drags it, before the seek.
+  double? _dragSeconds;
 
   @override
   void initState() {
@@ -1019,15 +1015,9 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
     _showControls();
   }
 
-  Future<void> _toggleFullscreen() async {
-    final isFullScreen = widget.controller.value.isFullScreen;
-    if (!isFullScreen) {
-      await SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    }
+  // The player rotates the screen itself. Rotating here first made the
+  // builder enter fullscreen on the rotation, then this toggle left it again.
+  void _toggleFullscreen() {
     widget.controller.toggleFullScreenMode();
     _showControls();
   }
@@ -1070,34 +1060,23 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: 14,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 180),
-                    opacity: _controlsVisible ? 1 : 0,
-                    child: IgnorePointer(
-                      ignoring: !_controlsVisible,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(
-                            alpha: widget.isDark ? 0.62 : 0.54,
-                          ),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
+                // Design: a big white play button in the middle, ±10s
+                // beside it, the orange bar and times along the bottom.
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  opacity: _controlsVisible ? 1 : 0,
+                  child: IgnorePointer(
+                    ignoring: !_controlsVisible,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Center(
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               _SecurePlayerControlButton(
                                 icon: Icons.replay_10_rounded,
+                                tooltip: 'Back 10 seconds',
                                 onTap: !canTogglePlayback
                                     ? null
                                     : () {
@@ -1109,39 +1088,43 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
                                         _showControls();
                                       },
                               ),
-                              const Gap(8),
-                              InkWell(
-                                onTap: !canTogglePlayback
-                                    ? null
-                                    : () {
-                                        if (value.isPlaying) {
-                                          widget.controller.pause();
-                                        } else {
-                                          widget.controller.play();
-                                        }
-                                        _showControls();
-                                      },
-                                borderRadius: BorderRadius.circular(999),
-                                child: Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.1),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Icon(
-                                    value.isPlaying
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                    color: Colors.white,
-                                    size: 22,
+                              const Gap(22),
+                              Semantics(
+                                button: true,
+                                label: value.isPlaying ? 'Pause' : 'Play',
+                                child: InkWell(
+                                  onTap: !canTogglePlayback
+                                      ? null
+                                      : () {
+                                          if (value.isPlaying) {
+                                            widget.controller.pause();
+                                          } else {
+                                            widget.controller.play();
+                                          }
+                                          _showControls();
+                                        },
+                                  customBorder: const CircleBorder(),
+                                  child: Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: const BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      value.isPlaying
+                                          ? Icons.pause_rounded
+                                          : Icons.play_arrow_rounded,
+                                      color: AppColors.deepBlue,
+                                      size: 34,
+                                    ),
                                   ),
                                 ),
                               ),
-                              const Gap(8),
+                              const Gap(22),
                               _SecurePlayerControlButton(
                                 icon: Icons.forward_10_rounded,
+                                tooltip: 'Forward 10 seconds',
                                 onTap: !canTogglePlayback
                                     ? null
                                     : () {
@@ -1153,62 +1136,105 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
                                         _showControls();
                                       },
                               ),
-                              const Gap(12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      value.isPlaying
-                                          ? 'Playing securely in-app'
-                                          : 'Paused in-app',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                    ),
-                                    const Gap(3),
-                                    Text(
-                                      '$positionLabel / $durationLabel',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            color: Colors.white70,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ],
+                            ],
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: _SecurePlayerControlButton(
+                            icon: value.isFullScreen
+                                ? Icons.fullscreen_exit_rounded
+                                : Icons.fullscreen_rounded,
+                            tooltip: value.isFullScreen
+                                ? 'Exit full screen'
+                                : 'Full screen',
+                            onTap: value.isReady ? _toggleFullscreen : null,
+                          ),
+                        ),
+                        Positioned(
+                          left: 16,
+                          right: 16,
+                          bottom: 6,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 4,
+                                  activeTrackColor: AppColors.orange,
+                                  inactiveTrackColor: Colors.white.withValues(
+                                    alpha: 0.28,
+                                  ),
+                                  thumbColor: Colors.white,
+                                  overlayShape: SliderComponentShape.noOverlay,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 7,
+                                  ),
+                                  trackShape:
+                                      const RectangularSliderTrackShape(),
+                                ),
+                                child: Slider(
+                                  value: duration.inSeconds == 0
+                                      ? 0
+                                      : (_dragSeconds ??
+                                                value.position.inSeconds
+                                                    .toDouble())
+                                            .clamp(
+                                              0,
+                                              duration.inSeconds.toDouble(),
+                                            ),
+                                  max: duration.inSeconds == 0
+                                      ? 1
+                                      : duration.inSeconds.toDouble(),
+                                  semanticFormatterCallback: (_) =>
+                                      '$positionLabel of $durationLabel',
+                                  onChanged: !canTogglePlayback ||
+                                          duration.inSeconds == 0
+                                      ? null
+                                      : (next) {
+                                          setState(() => _dragSeconds = next);
+                                          _showControls();
+                                        },
+                                  onChangeEnd: (next) {
+                                    widget.controller.seekTo(
+                                      Duration(seconds: next.round()),
+                                      allowSeekAhead: true,
+                                    );
+                                    setState(() => _dragSeconds = null);
+                                  },
                                 ),
                               ),
-                              InkWell(
-                                onTap: value.isReady ? _toggleFullscreen : null,
-                                borderRadius: BorderRadius.circular(999),
-                                child: Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.08),
-                                    shape: BoxShape.circle,
+                              const Gap(6),
+                              Row(
+                                children: [
+                                  Text(
+                                    positionLabel,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                   ),
-                                  alignment: Alignment.center,
-                                  child: Icon(
-                                    value.isFullScreen
-                                        ? Icons.fullscreen_exit_rounded
-                                        : Icons.fullscreen_rounded,
-                                    color: Colors.white,
-                                    size: 20,
+                                  const Spacer(),
+                                  Text(
+                                    durationLabel,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: AppColors.tealLight,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ),
@@ -1222,25 +1248,33 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
 }
 
 class _SecurePlayerControlButton extends StatelessWidget {
-  const _SecurePlayerControlButton({required this.icon, required this.onTap});
+  const _SecurePlayerControlButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   final IconData icon;
+  final String tooltip;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
-          shape: BoxShape.circle,
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.14),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, color: Colors.white, size: 22),
         ),
-        alignment: Alignment.center,
-        child: Icon(icon, color: Colors.white, size: 18),
       ),
     );
   }

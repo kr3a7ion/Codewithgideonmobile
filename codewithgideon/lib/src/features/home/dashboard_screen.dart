@@ -1106,6 +1106,20 @@ class _LatestFromGideon extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        // Unread dot sits right before the time, as designed.
+                        FutureBuilder<Set<String>>(
+                          future: loadReadMentorReplyIds(),
+                          builder: (context, read) =>
+                              read.hasData && !read.data!.contains(reply.id)
+                              ? const Padding(
+                                  padding: EdgeInsets.only(right: 6),
+                                  child: CircleAvatar(
+                                    radius: 4,
+                                    backgroundColor: AppColors.orange,
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
                         Text(
                           _timeAgo(reply.createdAt, DateTime.now()),
                           style: theme.textTheme.labelSmall?.copyWith(
@@ -1121,16 +1135,19 @@ class _LatestFromGideon extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium,
                     ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => context.push('/mentor'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.teal,
-                          padding: EdgeInsets.zero,
+                    // No side padding or minimum width, so "Reply" lines up
+                    // with the message; the height keeps a full tap target.
+                    TextButton(
+                      onPressed: () => context.push('/mentor'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.teal,
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 44),
+                        textStyle: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
-                        child: const Text('Reply'),
                       ),
+                      child: const Text('Reply'),
                     ),
                   ],
                 ),
