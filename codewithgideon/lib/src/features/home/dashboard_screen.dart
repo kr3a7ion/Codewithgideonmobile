@@ -104,7 +104,7 @@ class _DashboardContent extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
           children: [
             _DashboardHeader(snapshot: snapshot),
             if (isSyncing || syncErrorMessage != null) ...[
@@ -1210,7 +1210,7 @@ class _DashboardShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
       children: const [
         Row(
           children: [

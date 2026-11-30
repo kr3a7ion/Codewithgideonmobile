@@ -99,7 +99,7 @@ class ProfileScreen extends ConsumerWidget {
           child: SafeArea(
             bottom: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
               children: [
                 Center(
                   child: Container(
@@ -448,7 +448,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
           body: SafeArea(
             bottom: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
               children: [
                 Row(
                   children: [
@@ -1290,7 +1290,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         top: false,
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 30, 22, 28),
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 28),
           children: [
             PremiumPageHeader(
               title: 'Edit Profile',
@@ -1371,7 +1371,7 @@ class SettingsScreen extends ConsumerWidget {
             top: false,
             bottom: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 30, 22, 28),
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 28),
               children: [
                 PremiumPageHeader(
                   title: 'Settings',
@@ -1632,7 +1632,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             top: false,
             bottom: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 30, 22, 28),
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 28),
               children: [
                 PremiumPageHeader(
                   title: 'Privacy Policy',
