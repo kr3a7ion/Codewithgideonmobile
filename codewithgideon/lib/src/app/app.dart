@@ -32,7 +32,11 @@ class CodeWithGideonApp extends ConsumerWidget {
         NotificationService().consumePendingNavigation();
         final mediaQuery = MediaQuery.of(context);
         return MediaQuery(
+          // The status bar is hidden (main.dart), so screens start at the top
+          // edge; each screen adds its own 20 of spacing.
           data: mediaQuery.copyWith(
+            padding: mediaQuery.padding.copyWith(top: 0),
+            viewPadding: mediaQuery.viewPadding.copyWith(top: 0),
             textScaler: TextScaler.linear(
               mediaQuery.textScaler.scale(1).clamp(1, 1.25),
             ),

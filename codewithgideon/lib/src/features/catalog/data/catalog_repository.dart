@@ -127,14 +127,17 @@ class CatalogRepository {
     StudentProfileModel profile, {
     required String pathTitle,
   }) {
-    final weeks = profile.courseDurationWeeks > 0
+    // shortcut: 12 is the standard course length, used when the record has
+    // no length saved; a moved or re-saved student gets the real one.
+    final saved = profile.courseDurationWeeks > 0
         ? profile.courseDurationWeeks
-        : profile.weeksToCommit;
+        : 12;
+    final weeks = saved < profile.weeksToCommit ? profile.weeksToCommit : saved;
     return CourseModel(
       id: profile.courseId,
       pathId: profile.pathId,
       title: pathTitle,
-      durationWeeks: weeks < 1 ? 1 : weeks,
+      durationWeeks: weeks,
       pricePerWeek: profile.weeklyRate,
       priceLabel: '₦${profile.weeklyRate} / week',
       isActive: true,

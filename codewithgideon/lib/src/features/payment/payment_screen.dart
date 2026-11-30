@@ -140,7 +140,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                     await _checkoutFuture;
                   },
                   child: PinnedFooterScroll(
-                    padding: EdgeInsets.fromLTRB(22, 14, 22, bottomPadding),
+                    padding: EdgeInsets.fromLTRB(22, 20, 22, bottomPadding),
                     children: _reviewing
                         ? _reviewStep(checkout, pricing, isWeeksValid)
                         : _weeksStep(checkout, pricing, requestedWeeks),
@@ -846,7 +846,7 @@ class _PaymentDone extends StatelessWidget {
       color: theme.scaffoldBackgroundColor,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
           child: Column(
             children: [
               const Spacer(),

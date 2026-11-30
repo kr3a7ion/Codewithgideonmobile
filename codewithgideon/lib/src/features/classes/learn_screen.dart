@@ -45,7 +45,7 @@ class LearnScreen extends ConsumerWidget {
             color: AppColors.teal,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
               children: [
                 Text('Learn', style: Theme.of(context).textTheme.displayMedium),
                 const Gap(16),

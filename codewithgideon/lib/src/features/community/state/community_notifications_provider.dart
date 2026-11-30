@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -99,12 +102,10 @@ Future<void> clearMentorReplyNotifications(
 final cohortMessagesProvider =
     StreamProvider.autoDispose<List<CohortMessageModel>>((ref) async* {
       final dashboard = await ref.watch(dashboardSnapshotProvider.future);
-      // The student's own intake; the open one is only a fallback, or a new
-      // intake would take over every current student's updates.
-      final own = (dashboard.profile.cohortKey ?? '').trim();
-      final cohortKey = own.isNotEmpty
-          ? own
-          : dashboard.activeCohort.cohortKey.trim();
+      // Only the student's own intake: the rules let a student read just
+      // that one, so any other intake's updates would fail the whole screen.
+      final profile = dashboard.profile;
+      final cohortKey = (profile.cohortKey ?? profile.cohortId ?? '').trim();
       if (cohortKey.isEmpty) {
         yield <CohortMessageModel>[];
         return;
@@ -112,7 +113,20 @@ final cohortMessagesProvider =
 
       yield* ref
           .watch(cohortRepositoryProvider)
-          .watchMessagesForCohort(cohortKey);
+          .watchMessagesForCohort(cohortKey)
+          .transform(
+            StreamTransformer.fromHandlers(
+              handleError: (error, stack, sink) {
+                // Not in that intake (yet): no updates, not an error screen.
+                if (error is FirebaseException &&
+                    error.code == 'permission-denied') {
+                  sink.add(const <CohortMessageModel>[]);
+                } else {
+                  sink.addError(error, stack);
+                }
+              },
+            ),
+          );
     });
 
 final unreadMessagesCountProvider = FutureProvider.autoDispose<int>((

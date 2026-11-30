@@ -95,7 +95,24 @@ class _DashboardContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SafeArea(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(
+      children: [
+        // The design's two soft glows behind the hero: teal top right,
+        // peach beside the class card.
+        if (!dark) ...[
+          const Positioned(
+            top: -60,
+            right: -80,
+            child: _Glow(color: AppColors.teal, size: 300, opacity: 0.16),
+          ),
+          const Positioned(
+            top: 330,
+            right: -60,
+            child: _Glow(color: AppColors.orange, size: 200, opacity: 0.14),
+          ),
+        ],
+        SafeArea(
       bottom: false,
       child: RefreshIndicator(
         onRefresh: () => ref.refresh(dashboardSnapshotProvider.future),
@@ -104,7 +121,7 @@ class _DashboardContent extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
           children: [
             _DashboardHeader(snapshot: snapshot),
             if (isSyncing || syncErrorMessage != null) ...[
@@ -142,6 +159,8 @@ class _DashboardContent extends ConsumerWidget {
           ],
         ),
       ),
+        ),
+      ],
     );
   }
 }
@@ -340,6 +359,33 @@ class _CourseRing extends StatelessWidget {
 }
 
 /// The newest earned badge, pinned beside the ring; opens the badges page.
+class _Glow extends StatelessWidget {
+  const _Glow({required this.color, required this.size, required this.opacity});
+
+  final Color color;
+  final double size;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              color.withValues(alpha: opacity),
+              color.withValues(alpha: 0),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _BadgeChip extends StatelessWidget {
   const _BadgeChip({required this.badge});
 
@@ -1210,7 +1256,7 @@ class _DashboardShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
       children: const [
         Row(
           children: [
