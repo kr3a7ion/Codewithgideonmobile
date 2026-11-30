@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -13,6 +15,7 @@ import '../../core/widgets/states/app_state_widgets.dart';
 import '../../core/models/learning_models.dart';
 import '../cohorts/models/cohort_session_model.dart';
 import '../cohorts/presentation/session_status.dart';
+import '../home/get_set_up.dart' show markSetUpStep;
 import '../resources/open_resource.dart';
 import 'learn_screen.dart' show openResources;
 
@@ -341,6 +344,7 @@ Future<void> _openCalendar(
   BuildContext context,
   CohortSessionModel session,
 ) async {
+  unawaited(markSetUpStep(context, 'calendar'));
   var opened = false;
   try {
     opened = await launchUrl(

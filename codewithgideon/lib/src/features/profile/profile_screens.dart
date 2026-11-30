@@ -139,7 +139,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 const Gap(20),
-                _YourWeeksCard(dashboard: dashboard),
+                YourWeeksCard(dashboard: dashboard),
                 const Gap(22),
                 Row(
                   children: [
@@ -266,10 +266,16 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 /// Paid weeks out of the course, with Add weeks when more can be bought.
-class _YourWeeksCard extends StatelessWidget {
-  const _YourWeeksCard({required this.dashboard});
+/// On Me and on Today; payment returns to [returnTo].
+class YourWeeksCard extends StatelessWidget {
+  const YourWeeksCard({
+    super.key,
+    required this.dashboard,
+    this.returnTo = '/profile',
+  });
 
   final StudentDashboardSnapshot dashboard;
+  final String returnTo;
 
   @override
   Widget build(BuildContext context) {
@@ -357,12 +363,11 @@ class _YourWeeksCard extends StatelessWidget {
                       color: switch (state) {
                         CourseWeekState.done => AppColors.teal,
                         CourseWeekState.current => AppColors.orange,
-                        CourseWeekState.unlocked =>
-                          AppColors.tealLight.withValues(alpha: 0.6),
+                        CourseWeekState.unlocked => AppColors.unlocked,
                         CourseWeekState.locked =>
                           theme.brightness == Brightness.dark
                               ? AppColors.darkMuted
-                              : const Color(0xFFC9D3E1),
+                              : AppColors.line,
                       },
                     ),
                   ),
@@ -379,8 +384,9 @@ class _YourWeeksCard extends StatelessWidget {
             AppButton(
               label: 'Add weeks',
               trailing: const Icon(Icons.add_rounded, color: Colors.white),
-              onPressed: () =>
-                  context.push('/payment?mode=topup&returnTo=%2Fprofile'),
+              onPressed: () => context.push(
+                '/payment?mode=topup&returnTo=${Uri.encodeComponent(returnTo)}',
+              ),
             ),
           ] else if (pending &&
               dashboard.profile.pendingPayment == null &&
@@ -388,8 +394,9 @@ class _YourWeeksCard extends StatelessWidget {
             const Gap(14),
             AppButton(
               label: 'Complete payment',
-              onPressed: () =>
-                  context.push('/payment?mode=initial&returnTo=%2Fprofile'),
+              onPressed: () => context.push(
+                '/payment?mode=initial&returnTo=${Uri.encodeComponent(returnTo)}',
+              ),
             ),
           ],
         ],
