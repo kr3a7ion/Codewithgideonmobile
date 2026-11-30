@@ -58,7 +58,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         '/mentor',
         '/live',
         '/recorded',
-        '/resources',
         '/ai-tutor',
         '/payment',
         '/quiz',
@@ -255,10 +254,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/recorded/:id',
         builder: (context, state) =>
             RecordedPlayerScreen(lessonId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/resources',
-        builder: (context, state) => const ResourcesLibraryScreen(),
       ),
       GoRoute(
         path: '/mentor',

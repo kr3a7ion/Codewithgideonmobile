@@ -132,14 +132,8 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
               : LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: const [0, 0.45],
-                  colors: [
-                    Color.alphaBlend(
-                      AppColors.teal.withValues(alpha: 0.10),
-                      AppColors.background,
-                    ),
-                    AppColors.background,
-                  ],
+                  stops: const [0, 0.5],
+                  colors: const [AppColors.tint, AppColors.background],
                 ),
         ),
         child: widget.navigationShell,

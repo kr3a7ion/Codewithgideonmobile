@@ -14,6 +14,7 @@ import '../../core/models/learning_models.dart';
 import '../cohorts/models/cohort_session_model.dart';
 import '../cohorts/presentation/session_status.dart';
 import '../resources/open_resource.dart';
+import 'learn_screen.dart' show openResources;
 
 class ClassDetailsScreen extends ConsumerWidget {
   const ClassDetailsScreen({super.key, required this.classId});
@@ -273,7 +274,7 @@ class ClassDetailsScreen extends ConsumerWidget {
                             if (sessionResources.isEmpty) ...[
                               const Gap(6),
                               TextButton(
-                                onPressed: () => context.push('/resources'),
+                                onPressed: () => openResources(context),
                                 style: TextButton.styleFrom(
                                   foregroundColor: AppColors.teal,
                                   padding: EdgeInsets.zero,

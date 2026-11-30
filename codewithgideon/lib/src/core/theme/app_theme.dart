@@ -12,7 +12,12 @@ class AppColors {
   static const orange = Color(0xFFFF7A45);
   static const orangeLight = Color(0xFFFFA37A);
   // The website's light-blue canvas (`mist`).
-  static const background = Color(0xFFEAF0F6);
+  // The design's bg/paper.
+  static const background = Color(0xFFF2F6FA);
+  // The design's learn/tint, the wash at the top of the tabs.
+  static const tint = Color(0xFFEDFAFA);
+  // Unlocked weeks on the course ring.
+  static const unlocked = Color(0xFFB2D6D9);
   static const surface = Colors.white;
   static const foreground = Color(0xFF10203E);
   // The website's line colour, so tracks and chips show on the background.

@@ -12,6 +12,7 @@ import '../../core/widgets/app_controls.dart';
 import '../../core/widgets/class_countdown.dart';
 import '../../core/widgets/course_ring.dart';
 import '../../core/widgets/states/app_state_widgets.dart';
+import '../classes/learn_screen.dart' show openResources;
 import '../cohorts/models/cohort_session_model.dart';
 import '../cohorts/presentation/session_status.dart';
 import '../community/models/mentor_request_model.dart';
@@ -104,12 +105,12 @@ class _DashboardContent extends ConsumerWidget {
           const Positioned(
             top: -60,
             right: -80,
-            child: _Glow(color: AppColors.teal, size: 300, opacity: 0.16),
+            child: _Glow(color: AppColors.teal, size: 300, opacity: 0.22),
           ),
           const Positioned(
             top: 330,
             right: -60,
-            child: _Glow(color: AppColors.orange, size: 200, opacity: 0.14),
+            child: _Glow(color: AppColors.orange, size: 200, opacity: 0.2),
           ),
         ],
         SafeArea(
@@ -150,10 +151,6 @@ class _DashboardContent extends ConsumerWidget {
             ],
             GetSetUpCard(snapshot: snapshot),
             const _QuickActions(),
-            if (snapshot.canTopUp) ...[
-              const Gap(20),
-              _TopUpActionButton(snapshot: snapshot),
-            ],
             _ContinueWatching(snapshot: snapshot),
             const _LatestFromGideon(),
           ],
@@ -348,7 +345,7 @@ class _CourseRing extends StatelessWidget {
               const _LegendDot(color: AppColors.orange, label: 'Now'),
               if (unlocked > 0)
                 _LegendDot(
-                  color: AppColors.tealLight,
+                  color: AppColors.unlocked,
                   label: '$unlocked unlocked',
                 ),
             ],
@@ -624,9 +621,9 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<(IconData, String, VoidCallback)> actions = [
       (Icons.chat_bubble_outline_rounded, 'Ask Gideon', () => context.push('/mentor')),
-      (Icons.calendar_month_outlined, 'Calendar', () => context.go('/classes')),
-      (Icons.menu_book_outlined, 'Resources', () => context.push('/resources')),
-      (Icons.groups_outlined, 'Group', () => context.go('/community')),
+      (Icons.edit_calendar_outlined, 'Calendar', () => context.go('/classes')),
+      (Icons.menu_book_outlined, 'Resources', () => openResources(context)),
+      (Icons.people_outline_rounded, 'Group', () => context.go('/community')),
     ];
     return Row(
       children: [
@@ -861,123 +858,6 @@ class _InitialPaymentActionButton extends StatelessWidget {
     );
   }
 }
-
-class _TopUpActionButton extends StatelessWidget {
-  const _TopUpActionButton({required this.snapshot});
-
-  final StudentDashboardSnapshot snapshot;
-
-  @override
-  Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 340;
-
-    // The top-up action sits below summary so the roadmap remains informational.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFA86A), Color(0xFFFF7A45)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.orange.withValues(alpha: 0.22),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: () =>
-              context.push('/payment?mode=topup&returnTo=%2Fdashboard'),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            child: compact
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _TopUpActionHeader(snapshot: snapshot),
-                      const Gap(12),
-                      const Align(
-                        alignment: Alignment.centerRight,
-                        child: Icon(
-                          Icons.chevron_right_rounded,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: _TopUpActionHeader(snapshot: snapshot)),
-                      const Gap(12),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TopUpActionHeader extends StatelessWidget {
-  const _TopUpActionHeader({required this.snapshot});
-
-  final StudentDashboardSnapshot snapshot;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Icon(
-            Icons.arrow_upward_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-        ),
-        const Gap(12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Top Up Access',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const Gap(2),
-              Text(
-                'Unlock ${snapshot.remainingWeeks} week(s) for ${_formatNaira(snapshot.remainingWeeks * snapshot.course.pricePerWeek)}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.92),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 
 /// Recordings the student started but didn't finish, newest class first.
 /// Hidden when there are none.
@@ -1363,7 +1243,7 @@ Color _muted(BuildContext context) =>
 Color _lockedColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? AppColors.darkMuted
-    : const Color(0xFFC9D3E1);
+    : AppColors.line;
 
 String _formatNaira(int amount) {
   return '₦${NumberFormat.decimalPattern().format(amount)}';

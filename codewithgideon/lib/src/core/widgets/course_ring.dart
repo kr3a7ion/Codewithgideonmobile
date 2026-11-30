@@ -28,9 +28,7 @@ class CourseRingPainter extends CustomPainter {
         ..color = switch (states[i]) {
           CourseWeekState.done => AppColors.teal,
           CourseWeekState.current => AppColors.orange,
-          CourseWeekState.unlocked => AppColors.tealLight.withValues(
-            alpha: 0.6,
-          ),
+          CourseWeekState.unlocked => AppColors.unlocked,
           CourseWeekState.locked => lockedColor,
         };
       canvas.drawArc(
