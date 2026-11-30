@@ -16,6 +16,14 @@ import '../home/models/student_dashboard_snapshot.dart';
 import '../recorded/data/watch_progress_repository.dart';
 import '../resources/open_resource.dart';
 
+/// Resources live in Learn's Resources segment.
+void openResources(BuildContext context) {
+  ProviderScope.containerOf(context, listen: false)
+      .read(classTabProvider.notifier)
+      .state = ClassTab.resources;
+  context.go('/classes');
+}
+
 /// The Learn tab: classes as a week timeline, recordings, and resources.
 class LearnScreen extends ConsumerWidget {
   const LearnScreen({super.key});
@@ -639,11 +647,6 @@ class _Resources extends StatelessWidget {
           ),
           const Gap(10),
         ],
-        TextButton(
-          onPressed: () => context.push('/resources'),
-          style: TextButton.styleFrom(foregroundColor: AppColors.teal),
-          child: const Text('Search all resources'),
-        ),
       ],
     );
   }

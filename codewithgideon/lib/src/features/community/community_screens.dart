@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -1171,365 +1172,140 @@ class _DirectMessagesScreenState extends ConsumerState<DirectMessagesScreen> {
         final hasNotifications =
             visibleMessages.isNotEmpty || visibleMentorReplies.isNotEmpty;
 
-        return AppScreen(
-          body: SafeArea(
-            top: false,
-            bottom: false,
-            child: Column(
-              children: [
-                Container(
-                  decoration: const BoxDecoration(
-                    gradient: AppGradients.primary,
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(36),
+        final theme = Theme.of(context);
+        final muted = theme.brightness == Brightness.dark
+            ? AppColors.darkMutedForeground
+            : AppColors.mutedForeground;
+        // One list, newest first: Gideon's replies and intake updates.
+        final entries = <(DateTime, Widget)>[
+          for (final item in visibleMentorReplies)
+            (
+              item.createdAt,
+              _UpdateTile(
+                avatar: const CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppColors.deepBlue,
+                  child: Text(
+                    'G',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
-                  child: Column(
-                    children: [
-                      PremiumPageHeader(
-                        title: 'Notifications',
-                        subtitle:
-                            'Mentor replies, announcements, and action items from your cohort team.',
-                        leading: PremiumIconButton(
-                          icon: Icons.arrow_back_rounded,
-                          onTap: () => context.pop(),
-                          isDark: true,
-                        ),
-                        onDark: true,
-                      ),
-                      const Gap(18),
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.14),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.notifications_active_rounded,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const Gap(12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    unreadCount == 0
-                                        ? 'All caught up'
-                                        : '$unreadCount unread update${unreadCount == 1 ? '' : 's'}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall
-                                        ?.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                  ),
-                                  const Gap(4),
-                                  Text(
-                                    'Tap any card to open the full notification and follow links.',
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.82,
-                                          ),
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                ),
+                title: 'Gideon replied',
+                body: item.body,
+                time: item.createdAt,
+                unread: !_readMentorReplyIds.contains(item.id),
+                onTap: () => _openMentorReply(item),
+              ),
+            ),
+          for (final item in visibleMessages)
+            (
+              item.createdAt,
+              _UpdateTile(
+                avatar: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppColors.teal.withValues(alpha: 0.12),
+                  child: const Icon(
+                    Icons.campaign_outlined,
+                    color: AppColors.teal,
+                    size: 20,
                   ),
                 ),
-                Expanded(
-                  child: !_notificationPrefsReady
-                      ? const AppLoadingState(
-                          title: 'Preparing notifications',
-                          message: 'Syncing what you have already read.',
-                          compact: true,
-                        )
-                      : !hasNotifications
-                      ? AppEmptyState(
-                          title: 'No notifications left',
-                          message:
-                              messages.isEmpty && visibleMentorReplies.isEmpty
-                              ? 'Mentor replies and cohort updates will appear here.'
-                              : 'Everything here has been cleared.',
-                          icon: Icons.notifications_off_outlined,
-                        )
-                      : ListView(
-                          padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: AppButton(
-                                    label: 'Mark All Read',
-                                    expanded: false,
-                                    variant: AppButtonVariant.outline,
-                                    onPressed: () => _markAllAsRead(
-                                      visibleMessages,
-                                      visibleMentorReplies,
-                                    ),
-                                  ),
-                                ),
-                                const Gap(10),
-                                Expanded(
-                                  child: AppButton(
-                                    label: 'Clear',
-                                    expanded: false,
-                                    variant: AppButtonVariant.ghost,
-                                    onPressed: () => _clearAllNotifications(
-                                      visibleMessages,
-                                      visibleMentorReplies,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const Gap(16),
-                            if (visibleMentorReplies.isNotEmpty) ...[
-                              _NotificationSectionLabel(
-                                label: 'Mentor chat',
-                                count: visibleMentorReplies.length,
-                              ),
-                              const Gap(10),
-                              ...List.generate(visibleMentorReplies.length, (
-                                index,
-                              ) {
-                                final item = visibleMentorReplies[index];
-                                final isUnread = !_readMentorReplyIds.contains(
-                                  item.id,
-                                );
-                                return _MentorReplyNotificationCard(
-                                  item: item,
-                                  isUnread: isUnread,
-                                  onTap: () => _openMentorReply(item),
-                                );
-                              }),
-                              const Gap(6),
-                            ],
-                            if (visibleMessages.isNotEmpty) ...[
-                              _NotificationSectionLabel(
-                                label: 'Cohort updates',
-                                count: visibleMessages.length,
-                              ),
-                              const Gap(10),
-                            ],
-                            ...List.generate(visibleMessages.length, (index) {
-                              final item = visibleMessages[index];
-                              final isUnread = !_readIds.contains(item.id);
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () => _openCohortMessage(item),
-                                    borderRadius: BorderRadius.circular(28),
-                                    child: AppCard(
-                                      radius: 28,
-                                      color: isUnread
-                                          ? AppColors.deepBlue.withValues(
-                                              alpha: 0.04,
-                                            )
-                                          : null,
-                                      border: Border.all(
-                                        color: isUnread
-                                            ? AppColors.teal.withValues(
-                                                alpha: 0.26,
-                                              )
-                                            : AppColors.deepBlue.withValues(
-                                                alpha: 0.06,
-                                              ),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Container(
-                                                width: 44,
-                                                height: 44,
-                                                decoration: BoxDecoration(
-                                                  gradient: isUnread
-                                                      ? AppGradients.primary
-                                                      : AppGradients.accent,
-                                                  borderRadius:
-                                                      BorderRadius.circular(16),
-                                                ),
-                                                alignment: Alignment.center,
-                                                child: Icon(
-                                                  isUnread
-                                                      ? Icons
-                                                            .mark_chat_unread_rounded
-                                                      : Icons.drafts_rounded,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                              const Gap(14),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child: Text(
-                                                            item.title,
-                                                            style: Theme.of(context)
-                                                                .textTheme
-                                                                .titleMedium
-                                                                ?.copyWith(
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w800,
-                                                                ),
-                                                          ),
-                                                        ),
-                                                        Container(
-                                                          padding:
-                                                              const EdgeInsets.symmetric(
-                                                                horizontal: 10,
-                                                                vertical: 6,
-                                                              ),
-                                                          decoration: BoxDecoration(
-                                                            color: isUnread
-                                                                ? AppColors
-                                                                      .orange
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.14,
-                                                                      )
-                                                                : AppColors.teal
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.14,
-                                                                      ),
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  999,
-                                                                ),
-                                                          ),
-                                                          child: Text(
-                                                            isUnread
-                                                                ? 'New'
-                                                                : 'Read',
-                                                            style: Theme.of(context)
-                                                                .textTheme
-                                                                .labelSmall
-                                                                ?.copyWith(
-                                                                  color:
-                                                                      isUnread
-                                                                      ? AppColors
-                                                                            .orange
-                                                                      : AppColors
-                                                                            .teal,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w800,
-                                                                ),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    const Gap(6),
-                                                    Text(
-                                                      item.body,
-                                                      maxLines: 3,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyMedium
-                                                          ?.copyWith(
-                                                            color: AppColors
-                                                                .mutedForeground,
-                                                            height: 1.5,
-                                                          ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const Gap(14),
-                                          Row(
-                                            children: [
-                                              Icon(
-                                                Icons.schedule_rounded,
-                                                size: 16,
-                                                color:
-                                                    AppColors.mutedForeground,
-                                              ),
-                                              const Gap(6),
-                                              Text(
-                                                MaterialLocalizations.of(
-                                                  context,
-                                                ).formatShortDate(
-                                                  item.createdAt,
-                                                ),
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .labelMedium
-                                                    ?.copyWith(
-                                                      color: AppColors
-                                                          .mutedForeground,
-                                                    ),
-                                              ),
-                                              const Spacer(),
-                                              Text(
-                                                item.hasCta
-                                                    ? 'Open update'
-                                                    : 'View details',
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .labelMedium
-                                                    ?.copyWith(
-                                                      color: AppColors.teal,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                              ),
-                                              const Gap(8),
-                                              const Icon(
-                                                Icons.arrow_forward_rounded,
-                                                color: AppColors.teal,
-                                                size: 18,
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }),
-                          ],
+                title: item.title,
+                body: item.body,
+                time: item.createdAt,
+                unread: !_readIds.contains(item.id),
+                onTap: () => _openCohortMessage(item),
+              ),
+            ),
+        ]..sort((a, b) => b.$1.compareTo(a.$1));
+
+        return AppScreen(
+          body: SafeArea(
+            bottom: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Semantics(
+                    button: true,
+                    label: 'Back',
+                    child: InkWell(
+                      onTap: () => context.pop(),
+                      customBorder: const CircleBorder(),
+                      child: CircleAvatar(
+                        radius: 22,
+                        backgroundColor: theme.cardColor,
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          color: theme.colorScheme.onSurface,
                         ),
+                      ),
+                    ),
+                  ),
                 ),
+                const Gap(16),
+                Text('Updates', style: theme.textTheme.displaySmall),
+                const Gap(6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        unreadCount == 0
+                            ? 'All caught up'
+                            : '$unreadCount unread',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ),
+                    if (hasNotifications) ...[
+                      TextButton(
+                        onPressed: () => _markAllAsRead(
+                          visibleMessages,
+                          visibleMentorReplies,
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.teal,
+                        ),
+                        child: const Text('Mark all read'),
+                      ),
+                      TextButton(
+                        onPressed: () => _clearAllNotifications(
+                          visibleMessages,
+                          visibleMentorReplies,
+                        ),
+                        style: TextButton.styleFrom(foregroundColor: muted),
+                        child: const Text('Clear'),
+                      ),
+                    ],
+                  ],
+                ),
+                const Gap(14),
+                if (!_notificationPrefsReady)
+                  const AppLoadingState(
+                    title: 'Preparing updates',
+                    message: 'Syncing what you have already read.',
+                    compact: true,
+                  )
+                else if (!hasNotifications)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 40),
+                    child: AppEmptyState(
+                      title: 'No updates yet',
+                      message:
+                          "Gideon's replies and news about your classes will show up here.",
+                      icon: Icons.notifications_none_rounded,
+                    ),
+                  )
+                else
+                  for (final entry in entries) ...[
+                    entry.$2,
+                    const Gap(10),
+                  ],
               ],
             ),
           ),
@@ -1539,180 +1315,98 @@ class _DirectMessagesScreenState extends ConsumerState<DirectMessagesScreen> {
   }
 }
 
-class _NotificationSectionLabel extends StatelessWidget {
-  const _NotificationSectionLabel({required this.label, required this.count});
-
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: AppColors.deepBlue,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.2,
-          ),
-        ),
-        const Gap(8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.teal.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            '$count',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.tealDark,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MentorReplyNotificationCard extends StatelessWidget {
-  const _MentorReplyNotificationCard({
-    required this.item,
-    required this.isUnread,
+/// One update, styled like "Latest from Gideon" on Today.
+class _UpdateTile extends StatelessWidget {
+  const _UpdateTile({
+    required this.avatar,
+    required this.title,
+    required this.body,
+    required this.time,
+    required this.unread,
     required this.onTap,
   });
 
-  final MentorChatMessage item;
-  final bool isUnread;
+  final Widget avatar;
+  final String title;
+  final String body;
+  final DateTime time;
+  final bool unread;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(28),
-          child: AppCard(
-            radius: 28,
-            color: isUnread ? AppColors.teal.withValues(alpha: 0.05) : null,
-            border: Border.all(
-              color: isUnread
-                  ? AppColors.teal.withValues(alpha: 0.28)
-                  : AppColors.deepBlue.withValues(alpha: 0.06),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    final theme = Theme.of(context);
+    final muted = theme.brightness == Brightness.dark
+        ? AppColors.darkMutedForeground
+        : AppColors.mutedForeground;
+    final diff = DateTime.now().difference(time);
+    final ago = diff.inMinutes < 1
+        ? 'now'
+        : diff.inHours < 1
+        ? '${diff.inMinutes}m'
+        : diff.inDays < 1
+        ? '${diff.inHours}h'
+        : diff.inDays < 7
+        ? '${diff.inDays}d'
+        : DateFormat('d MMM').format(time);
+    return Semantics(
+      button: true,
+      label: '${unread ? 'Unread. ' : ''}$title. $body',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: AppCard(
+          radius: 24,
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              avatar,
+              const Gap(12),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        gradient: AppGradients.accent,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        isUnread
-                            ? Icons.mark_chat_unread_rounded
-                            : Icons.forum_rounded,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const Gap(14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Mentor replied',
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isUnread
-                                      ? AppColors.orange.withValues(alpha: 0.14)
-                                      : AppColors.teal.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  isUnread ? 'New' : 'Read',
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        color: isUnread
-                                            ? AppColors.orange
-                                            : AppColors.teal,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                ),
-                              ),
-                            ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        if (unread) ...[
+                          const CircleAvatar(
+                            radius: 4,
+                            backgroundColor: AppColors.orange,
                           ),
                           const Gap(6),
-                          Text(
-                            item.body,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: AppColors.mutedForeground,
-                                  height: 1.5,
-                                ),
-                          ),
                         ],
-                      ),
+                        Text(
+                          ago,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Gap(4),
+                    Text(
+                      // A preview: code signs from the chat read as plain text.
+                      body.replaceAll('`', ''),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium,
                     ),
                   ],
                 ),
-                const Gap(14),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.schedule_rounded,
-                      size: 16,
-                      color: AppColors.mutedForeground,
-                    ),
-                    const Gap(6),
-                    Text(
-                      _formatMentorMessageTime(item.createdAt),
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.mutedForeground,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      'Open chat',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.teal,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Gap(8),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: AppColors.teal,
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

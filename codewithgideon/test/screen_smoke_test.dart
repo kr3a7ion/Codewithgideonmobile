@@ -6,7 +6,6 @@ import 'package:codewithgideon/src/features/classes/learn_screen.dart';
 import 'package:codewithgideon/src/features/home/dashboard_screen.dart';
 import 'package:codewithgideon/src/features/home/models/student_dashboard_snapshot.dart';
 import 'package:codewithgideon/src/features/home/state/dashboard_provider.dart';
-import 'package:codewithgideon/src/features/recorded/recorded_screens.dart';
 import 'package:codewithgideon/src/features/student/models/student_profile_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -118,25 +117,5 @@ void main() {
     expect(states.take(3), everyElement(CourseWeekState.done));
     expect(states[3], CourseWeekState.current);
     expect(states.skip(4), everyElement(CourseWeekState.locked));
-  });
-
-  testWidgets('resources library renders folders and list without overflow', (
-    tester,
-  ) async {
-    await configureSurface(tester);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          dashboardSnapshotProvider.overrideWithValue(
-            AsyncData(buildDashboardSnapshot()),
-          ),
-        ],
-        child: const MaterialApp(home: ResourcesLibraryScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Resources'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 }
