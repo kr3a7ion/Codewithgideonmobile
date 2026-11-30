@@ -6,7 +6,6 @@ import 'package:codewithgideon/src/features/classes/learn_screen.dart';
 import 'package:codewithgideon/src/features/home/dashboard_screen.dart';
 import 'package:codewithgideon/src/features/home/models/student_dashboard_snapshot.dart';
 import 'package:codewithgideon/src/features/home/state/dashboard_provider.dart';
-import 'package:codewithgideon/src/features/recorded/recorded_screens.dart';
 import 'package:codewithgideon/src/features/student/models/student_profile_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
