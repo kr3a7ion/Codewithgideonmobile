@@ -62,22 +62,45 @@ class CatalogRepository {
     });
   }
 
-  Future<PathModel> getPath(String pathId) {
+  /// The student's path. Older or edited student records can point at a
+  /// path id that no longer exists (the web only uses the title), so fall
+  /// back to the title, and finally to what the student record says.
+  Future<PathModel> getPath(String pathId, {required String title}) {
     return _apiClient.simulateRequest(() async {
-      final doc = await _firebaseFirestore
-          .collection('paths')
-          .doc(pathId)
-          .get();
-      if (doc.exists) {
-        final data = doc.data()!;
-        return PathModel(
-          id: doc.id,
-          title: (data['title'] as String?) ?? 'Untitled Path',
-          description: (data['description'] as String?) ?? '',
-        );
+      if (pathId.isNotEmpty) {
+        final doc = await _firebaseFirestore
+            .collection('paths')
+            .doc(pathId)
+            .get();
+        if (doc.exists) return _toPath(doc.id, doc.data()!);
       }
-      throw StateError('This learning path is not available right now.');
+      final all = await _firebaseFirestore.collection('paths').get();
+      return pickPath(
+        [for (final doc in all.docs) _toPath(doc.id, doc.data())],
+        pathId: pathId,
+        title: title,
+      );
     });
+  }
+
+  static PathModel _toPath(String id, Map<String, dynamic> data) => PathModel(
+    id: id,
+    title: (data['title'] as String?) ?? 'Untitled Path',
+    description: (data['description'] as String?) ?? '',
+  );
+
+  /// The path whose title matches [title], else one built from the student
+  /// record so the screens still load.
+  static PathModel pickPath(
+    List<PathModel> paths, {
+    required String pathId,
+    required String title,
+  }) {
+    final wanted = title.trim().toLowerCase();
+    for (final path in paths) {
+      if (path.title.trim().toLowerCase() == wanted) return path;
+    }
+    return PathModel(id: pathId, title: title, description: '');
   }
 
   Future<List<CourseModel>> getCourses() {
@@ -102,7 +125,11 @@ class CatalogRepository {
     });
   }
 
-  Future<CourseModel> getCourseForPath(String pathId, {String? courseId}) {
+  Future<CourseModel> getCourseForPath(
+    String pathId, {
+    String? courseId,
+    String? pathTitle,
+  }) {
     return _apiClient.simulateRequest(() async {
       final courses = await getCourses();
       if (courseId != null) {
@@ -115,6 +142,12 @@ class CatalogRepository {
         (course) => course.pathId == pathId && course.isActive,
       );
       if (matches.isNotEmpty) return matches.first;
+      final title = pathTitle?.trim().toLowerCase() ?? '';
+      final byTitle = courses.where(
+        (course) =>
+            course.isActive && course.title.trim().toLowerCase() == title,
+      );
+      if (title.isNotEmpty && byTitle.isNotEmpty) return byTitle.first;
       throw StateError('This course is not available right now.');
     });
   }

@@ -38,6 +38,7 @@ class PaymentRepository {
     final course = await _catalogRepository.getCourseForPath(
       profile.pathId,
       courseId: profile.courseId,
+      pathTitle: profile.pathTitle,
     );
     return PaymentCheckoutModel(kind: kind, profile: profile, course: course);
   }
