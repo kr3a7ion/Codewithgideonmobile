@@ -11,6 +11,11 @@ import '../../home/state/dashboard_provider.dart';
 import '../../../core/state/settings_provider.dart';
 import '../../../core/services/notification_service.dart';
 
+// Streams emit several times in a row (cache, then server). These are
+// checked before any await, so one message is announced once per run.
+final _announcedReplyIds = <String>{};
+int _announcedUpdatesAt = 0;
+
 const String readNotificationIdsKey = 'community.readNotificationIds';
 const String hiddenNotificationIdsKey = 'community.hiddenNotificationIds';
 const String readMentorReplyIdsKey = 'mentor.readReplyIds';
@@ -181,11 +186,14 @@ final unreadMessagesCountProvider = FutureProvider.autoDispose<int>((
         unreadMessages.first.createdAt.millisecondsSinceEpoch;
     final lastNotified = prefs.getInt('lastNotifiedMessages') ?? 0;
 
-    if (latestUnreadAt > lastNotified) {
-      await NotificationService().showNewMessageNotification(
-        payload: '/community/messages',
-      );
+    if (latestUnreadAt > lastNotified && latestUnreadAt > _announcedUpdatesAt) {
+      _announcedUpdatesAt = latestUnreadAt;
       await prefs.setInt('lastNotifiedMessages', latestUnreadAt);
+      if (ref.read(settingsProvider).notifications) {
+        await NotificationService().showNewMessageNotification(
+          payload: '/community/messages',
+        );
+      }
     }
   }
 
@@ -210,6 +218,7 @@ final mentorReplyNotificationListenerProvider = Provider<void>((ref) {
       if (adminReplies.isEmpty) return;
 
       final latest = adminReplies.first;
+      if (!_announcedReplyIds.add(latest.id)) return;
       final prefs = await SharedPreferences.getInstance();
       final readMentorReplyIds =
           prefs.getStringList(readMentorReplyIdsKey)?.toSet() ?? <String>{};
@@ -219,12 +228,12 @@ final mentorReplyNotificationListenerProvider = Provider<void>((ref) {
       );
       if (lastNotifiedReplyId == latest.id) return;
 
+      await prefs.setString('mentor.lastNotifiedAdminReplyId', latest.id);
       await NotificationService().showNotification(
-        title: 'Mentor replied',
-        body: latest.body,
+        title: 'Gideon replied',
+        body: latest.body.replaceAll('`', ''),
         payload: '/mentor',
       );
-      await prefs.setString('mentor.lastNotifiedAdminReplyId', latest.id);
     },
   );
 });

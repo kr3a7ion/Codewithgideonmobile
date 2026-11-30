@@ -16,6 +16,7 @@ import '../../core/widgets/states/app_state_widgets.dart';
 import '../cohorts/models/cohort_message_model.dart';
 import '../cohorts/models/cohort_session_model.dart';
 import '../entry/state/auth_provider.dart';
+import '../home/get_set_up.dart' show markSetUpStep;
 import '../home/models/student_dashboard_snapshot.dart';
 import '../home/state/dashboard_provider.dart';
 import 'models/community_space_model.dart';
@@ -492,7 +493,8 @@ class _AskMentorScreenState extends ConsumerState<AskMentorScreen>
     final content = Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              // On its own page the header gets the same 20 as every screen.
+              padding: EdgeInsets.fromLTRB(16, widget.embedded ? 8 : 20, 16, 8),
               child: Row(
                 children: [
                   if (!widget.embedded) ...[
@@ -1423,6 +1425,7 @@ Future<void> _openCommunitySpace(
     showAppSnackBar(context, 'This space link is not ready yet.');
     return;
   }
+  unawaited(markSetUpStep(context, 'group'));
 
   final canLaunch = await canLaunchUrl(uri);
   if (!context.mounted) return;

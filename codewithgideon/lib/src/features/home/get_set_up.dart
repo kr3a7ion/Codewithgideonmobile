@@ -13,55 +13,51 @@ import '../community/state/community_spaces_provider.dart';
 import '../community/state/mentor_request_provider.dart';
 import '../recorded/data/watch_progress_repository.dart';
 import 'models/student_dashboard_snapshot.dart';
+import 'state/dashboard_provider.dart';
+
+String _ticksKey(String uid) => 'cwg_getting_started_$uid';
+
+/// Steps the student ticked (joined the group, added a class to the
+/// calendar) or dismissed, kept on the phone.
+final setUpTicksProvider = FutureProvider.autoDispose
+    .family<Set<String>, String>((ref, uid) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        return (prefs.getStringList(_ticksKey(uid)) ?? const []).toSet();
+      } catch (_) {
+        // Ticks are a nicety; start empty if storage isn't available.
+        return <String>{};
+      }
+    });
+
+/// Ticks a Get set up step wherever the student does it: on Today, on a
+/// class page, or in Chat.
+Future<void> markSetUpStep(BuildContext context, String step) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final uid = container.read(dashboardSnapshotProvider).value?.profile.uid;
+  if (uid == null) return;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final ticks = {...?prefs.getStringList(_ticksKey(uid)), step};
+    await prefs.setStringList(_ticksKey(uid), ticks.toList());
+  } catch (_) {}
+  container.invalidate(setUpTicksProvider(uid));
+}
 
 /// First-week checklist on Today for a newly paid student, the same as the
 /// website's "Get set up". Hides itself when done or dismissed.
-class GetSetUpCard extends ConsumerStatefulWidget {
+class GetSetUpCard extends ConsumerWidget {
   const GetSetUpCard({super.key, required this.snapshot});
 
   final StudentDashboardSnapshot snapshot;
 
   @override
-  ConsumerState<GetSetUpCard> createState() => _GetSetUpCardState();
-}
-
-class _GetSetUpCardState extends ConsumerState<GetSetUpCard> {
-  Set<String> _ticks = {};
-  bool _loaded = false;
-
-  String get _key => 'cwg_getting_started_${widget.snapshot.profile.uid}';
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      _ticks = (prefs.getStringList(_key) ?? const []).toSet();
-    } catch (_) {
-      // Ticks are a nicety; start empty if storage isn't available.
-    }
-    if (mounted) setState(() => _loaded = true);
-  }
-
-  Future<void> _mark(String step) async {
-    setState(() => _ticks = {..._ticks, step});
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_key, _ticks.toList());
-    } catch (_) {}
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final snapshot = widget.snapshot;
-    if (!_loaded ||
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ticks = ref.watch(setUpTicksProvider(snapshot.profile.uid)).value;
+    if (ticks == null ||
         snapshot.hasAnyPending ||
         snapshot.paidWeeks == 0 ||
-        _ticks.contains('dismissed')) {
+        ticks.contains('dismissed')) {
       return const SizedBox.shrink();
     }
 
@@ -94,9 +90,9 @@ class _GetSetUpCardState extends ConsumerState<GetSetUpCard> {
         _Step(
           icon: Icons.groups_outlined,
           label: 'Join ${group.title.trim().isEmpty ? 'your cohort group' : group.title}',
-          done: _ticks.contains('group'),
+          done: ticks.contains('group'),
           onTap: () {
-            _mark('group');
+            markSetUpStep(context, 'group');
             launchUrl(
               Uri.parse(group.roomUrl!.trim()),
               mode: LaunchMode.externalApplication,
@@ -107,9 +103,9 @@ class _GetSetUpCardState extends ConsumerState<GetSetUpCard> {
         _Step(
           icon: Icons.event_available_outlined,
           label: 'Add your next class to your calendar',
-          done: _ticks.contains('calendar'),
+          done: ticks.contains('calendar'),
           onTap: () {
-            _mark('calendar');
+            markSetUpStep(context, 'calendar');
             launchUrl(
               addToCalendarUri(next),
               mode: LaunchMode.externalApplication,
@@ -126,7 +122,8 @@ class _GetSetUpCardState extends ConsumerState<GetSetUpCard> {
         _Step(
           icon: Icons.play_circle_outline_rounded,
           label: 'Watch your first recording',
-          done: progress.values.any((item) => item.completed),
+          // Opening a recording counts; finishing it isn't required.
+          done: progress.isNotEmpty,
           onTap: () => context.go('/classes'),
         ),
     ];
@@ -168,7 +165,7 @@ class _GetSetUpCardState extends ConsumerState<GetSetUpCard> {
                 ),
                 IconButton(
                   tooltip: 'Hide this checklist',
-                  onPressed: () => _mark('dismissed'),
+                  onPressed: () => markSetUpStep(context, 'dismissed'),
                   icon: Icon(Icons.close_rounded, color: muted, size: 20),
                 ),
               ],
@@ -185,7 +182,8 @@ class _GetSetUpCardState extends ConsumerState<GetSetUpCard> {
                 ),
               ),
             ),
-            for (final step in steps)
+            // Done steps leave the list; the count above keeps the tally.
+            for (final step in steps.where((step) => !step.done))
               InkWell(
                 onTap: step.onTap,
                 borderRadius: BorderRadius.circular(14),

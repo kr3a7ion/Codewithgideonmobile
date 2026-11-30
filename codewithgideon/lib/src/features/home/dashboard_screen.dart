@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +21,7 @@ import '../community/models/mentor_request_model.dart';
 import '../community/state/community_notifications_provider.dart';
 import '../community/state/mentor_request_provider.dart';
 import '../profile/badge_medal.dart';
-import '../profile/profile_screens.dart' show latestEarnedBadge;
+import '../profile/profile_screens.dart' show YourWeeksCard, latestEarnedBadge;
 import '../recorded/data/watch_progress_repository.dart';
 import '../student/models/pending_payment_model.dart';
 import 'get_set_up.dart';
@@ -151,6 +153,10 @@ class _DashboardContent extends ConsumerWidget {
             ],
             GetSetUpCard(snapshot: snapshot),
             const _QuickActions(),
+            if (snapshot.canTopUp) ...[
+              const Gap(24),
+              YourWeeksCard(dashboard: snapshot, returnTo: '/dashboard'),
+            ],
             _ContinueWatching(snapshot: snapshot),
             const _LatestFromGideon(),
           ],
@@ -1265,6 +1271,7 @@ Future<void> _openCalendar(
   BuildContext context,
   CohortSessionModel session,
 ) async {
+  unawaited(markSetUpStep(context, 'calendar'));
   var launched = false;
   try {
     launched = await launchUrl(
