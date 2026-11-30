@@ -1368,7 +1368,7 @@ class _ResourcesLibraryScreenState
                       bottom: Radius.circular(36),
                     ),
                   ),
-                  padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

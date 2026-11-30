@@ -162,7 +162,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
           child: Column(
             children: [
               Align(
@@ -300,7 +300,7 @@ class WelcomeScreen extends ConsumerWidget {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     minHeight: constraints.maxHeight - 36,
@@ -492,7 +492,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _AuthBackdrop(),
           SafeArea(
             child: PinnedFooterScroll(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                   _BackCircle(onTap: () => context.go('/welcome')),
@@ -677,7 +677,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           SafeArea(
             child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -985,7 +985,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
           SafeArea(
             top: false,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 30, 22, 28),
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1263,7 +1263,7 @@ class _ContinueRegistrationScreenState
           _AuthBackdrop(),
           SafeArea(
             child: PinnedFooterScroll(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                   Row(
