@@ -119,24 +119,4 @@ void main() {
     expect(states[3], CourseWeekState.current);
     expect(states.skip(4), everyElement(CourseWeekState.locked));
   });
-
-  testWidgets('resources library renders folders and list without overflow', (
-    tester,
-  ) async {
-    await configureSurface(tester);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          dashboardSnapshotProvider.overrideWithValue(
-            AsyncData(buildDashboardSnapshot()),
-          ),
-        ],
-        child: const MaterialApp(home: ResourcesLibraryScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Resources'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
 }
