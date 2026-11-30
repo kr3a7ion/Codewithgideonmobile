@@ -1298,16 +1298,4 @@ IconData _resourceIcon(String type) {
   }
 }
 
-) {
-  switch (type.toLowerCase()) {
-    case 'video':
-      return isDark ? const Color(0xFF3C2A12) : const Color(0xFFFEF3C7);
-    case 'code':
-      return isDark ? const Color(0xFF24183E) : const Color(0xFFEDE9FE);
-    case 'link':
-      return isDark ? const Color(0xFF132A1D) : const Color(0xFFDCFCE7);
-    default:
-      return isDark ? const Color(0xFF16253B) : const Color(0xFFDBEAFE);
-  }
-}
 
