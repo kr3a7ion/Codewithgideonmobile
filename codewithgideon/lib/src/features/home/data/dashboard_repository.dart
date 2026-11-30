@@ -38,10 +38,14 @@ class DashboardRepository {
           'We could not find your student profile yet. Please wait a moment and try again.',
         );
       }
-      final path = await _catalogRepository.getPath(profile.pathId);
-      final course = await _catalogRepository.getCourseForPath(
+      final path = await _catalogRepository.getPath(
         profile.pathId,
+        title: profile.pathTitle,
+      );
+      final course = await _catalogRepository.getCourseForPath(
+        path.id,
         courseId: profile.courseId,
+        pathTitle: path.title,
       );
       // The student's own intake comes first; the course's active intake is
       // only a fallback, and a missing one must not break the whole screen.
