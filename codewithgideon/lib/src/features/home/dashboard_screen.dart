@@ -116,52 +116,53 @@ class _DashboardContent extends ConsumerWidget {
           ),
         ],
         SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        onRefresh: () => ref.refresh(dashboardSnapshotProvider.future),
-        color: AppColors.teal,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
-          children: [
-            _DashboardHeader(snapshot: snapshot),
-            if (isSyncing || syncErrorMessage != null) ...[
-              const Gap(14),
-              _DashboardSyncBanner(
-                isSyncing: isSyncing,
-                message: syncErrorMessage,
+          bottom: false,
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(dashboardSnapshotProvider.future),
+            color: AppColors.teal,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-            ],
-            const Gap(8),
-            _CourseRing(
-              snapshot: snapshot,
-            ).animate().fadeIn(duration: 320.ms).scale(begin: const Offset(0.96, 0.96)),
-            const Gap(22),
-            if (_shouldShowInitialPaymentPrompt(snapshot)) ...[
-              _InitialPaymentActionButton(snapshot: snapshot),
-              const Gap(16),
-            ],
-            if (snapshot.profile.pendingPayment != null) ...[
-              _PendingPaymentStrip(snapshot: snapshot),
-              const Gap(16),
-            ],
-            if (!snapshot.hasAnyPending) ...[
-              _ClassCard(snapshot: snapshot),
-              const Gap(24),
-            ],
-            GetSetUpCard(snapshot: snapshot),
-            const _QuickActions(),
-            if (snapshot.canTopUp) ...[
-              const Gap(24),
-              YourWeeksCard(dashboard: snapshot, returnTo: '/dashboard'),
-            ],
-            _ContinueWatching(snapshot: snapshot),
-            const _LatestFromGideon(),
-          ],
-        ),
-      ),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+              children: [
+                _DashboardHeader(snapshot: snapshot),
+                if (isSyncing || syncErrorMessage != null) ...[
+                  const Gap(14),
+                  _DashboardSyncBanner(
+                    isSyncing: isSyncing,
+                    message: syncErrorMessage,
+                  ),
+                ],
+                const Gap(8),
+                _CourseRing(snapshot: snapshot)
+                    .animate()
+                    .fadeIn(duration: 320.ms)
+                    .scale(begin: const Offset(0.96, 0.96)),
+                const Gap(22),
+                if (_shouldShowInitialPaymentPrompt(snapshot)) ...[
+                  _InitialPaymentActionButton(snapshot: snapshot),
+                  const Gap(16),
+                ],
+                if (snapshot.profile.pendingPayment != null) ...[
+                  _PendingPaymentStrip(snapshot: snapshot),
+                  const Gap(16),
+                ],
+                if (!snapshot.hasAnyPending) ...[
+                  _ClassCard(snapshot: snapshot),
+                  const Gap(24),
+                ],
+                GetSetUpCard(snapshot: snapshot),
+                const _QuickActions(),
+                if (snapshot.canTopUp) ...[
+                  const Gap(24),
+                  YourWeeksCard(dashboard: snapshot, returnTo: '/dashboard'),
+                ],
+                _ContinueWatching(snapshot: snapshot),
+                const _LatestFromGideon(),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -291,45 +292,48 @@ class _CourseRing extends StatelessWidget {
             children: [
               Center(
                 child: Semantics(
-          label: current == null
-              ? 'Your weeks unlock once payment is confirmed'
-              : 'Week $current of ${states.length}',
-          child: SizedBox.square(
-            dimension: 236,
-            child: CustomPaint(
-              painter: CourseRingPainter(states: states, lockedColor: locked),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'WEEK',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.teal,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.6,
+                  label: current == null
+                      ? 'Your weeks unlock once payment is confirmed'
+                      : 'Week $current of ${states.length}',
+                  child: SizedBox.square(
+                    dimension: 236,
+                    child: CustomPaint(
+                      painter: CourseRingPainter(
+                        states: states,
+                        lockedColor: locked,
+                      ),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'WEEK',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: AppColors.teal,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.6,
+                              ),
+                            ),
+                            Text(
+                              current == null ? '–' : '$current',
+                              style: theme.textTheme.displayLarge?.copyWith(
+                                fontSize: 72,
+                                height: 1,
+                              ),
+                            ),
+                            const Gap(4),
+                            Text(
+                              'of ${states.length}',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: _muted(context),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    Text(
-                      current == null ? '–' : '$current',
-                      style: theme.textTheme.displayLarge?.copyWith(
-                        fontSize: 72,
-                        height: 1,
-                      ),
-                    ),
-                    const Gap(4),
-                    Text(
-                      'of ${states.length}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: _muted(context),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ),
-        )
               ),
               if (badge != null)
                 Positioned(top: 8, right: 0, child: _BadgeChip(badge: badge)),
@@ -500,11 +504,16 @@ class _ClassCard extends StatelessWidget {
       );
       trailing = formatSessionWhen(next);
       body = [
-        if (!next.timeTba) ...[ClassCountdown(to: next.startsAt), const Gap(14)],
+        if (!next.timeTba) ...[
+          ClassCountdown(to: next.startsAt),
+          const Gap(14),
+        ],
         AppButton(
           label: 'Add to calendar',
-          leading: const Icon(Icons.event_available_outlined,
-              color: Colors.white),
+          leading: const Icon(
+            Icons.event_available_outlined,
+            color: Colors.white,
+          ),
           onPressed: () => _openCalendar(context, next),
         ),
       ];
@@ -626,7 +635,11 @@ class _QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<(IconData, String, VoidCallback)> actions = [
-      (Icons.chat_bubble_outline_rounded, 'Ask Gideon', () => context.push('/mentor')),
+      (
+        Icons.chat_bubble_outline_rounded,
+        'Ask Gideon',
+        () => context.push('/mentor'),
+      ),
       (Icons.edit_calendar_outlined, 'Calendar', () => context.go('/classes')),
       (Icons.menu_book_outlined, 'Resources', () => openResources(context)),
       (Icons.people_outline_rounded, 'Group', () => context.go('/community')),
@@ -732,17 +745,12 @@ class _DashboardSyncBanner extends StatelessWidget {
             height: 20,
             child: isSyncing
                 ? const CircularProgressIndicator(strokeWidth: 2.1)
-                : Icon(
-                    Icons.error_rounded,
-                    color: accent,
-                    size: 18,
-                  ),
+                : Icon(Icons.error_rounded, color: accent, size: 18),
           ),
           const Gap(10),
           Expanded(
             child: Text(
-              message ??
-                  'Refreshing your dashboard sections in the background. Your last synced view stays available while new data arrives.',
+              message ?? 'Refreshng.... This may take a few seconds.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: isDark ? AppColors.darkForeground : AppColors.foreground,
                 fontWeight: FontWeight.w600,
