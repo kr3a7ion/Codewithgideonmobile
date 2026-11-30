@@ -92,7 +92,7 @@ class ClassDetailsScreen extends ConsumerWidget {
               children: [
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                     children: [
                       Align(
                         alignment: Alignment.centerLeft,

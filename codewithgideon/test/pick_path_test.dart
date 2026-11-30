@@ -52,4 +52,25 @@ void main() {
     expect(course.pricePerWeek, 10000);
     expect(course.id, 'gone');
   });
+
+  test('with no saved length the ring still shows a full course', () {
+    final course = CatalogRepository.courseFromProfile(
+      StudentProfileModel(
+        uid: 'u',
+        fullName: 'A',
+        email: '',
+        phone: '',
+        ageRange: '',
+        gender: '',
+        pathTitle: 'Flutter',
+        pathId: 'p',
+        courseId: 'gone',
+        weeksToCommit: 2,
+        status: StudentEnrollmentState.complete,
+        joinedAt: DateTime(2026),
+      ),
+      pathTitle: 'Flutter',
+    );
+    expect(course.durationWeeks, 12);
+  });
 }

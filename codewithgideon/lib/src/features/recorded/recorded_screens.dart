@@ -505,7 +505,7 @@ class _RecordedPlayerLayoutState extends State<_RecordedPlayerLayout> {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
               child: Row(
                 children: [
                   Semantics(
@@ -1368,7 +1368,7 @@ class _ResourcesLibraryScreenState
                       bottom: Radius.circular(36),
                     ),
                   ),
-                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

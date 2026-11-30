@@ -103,7 +103,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -238,7 +238,7 @@ class ClassChatScreen extends ConsumerWidget {
             : Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
                     child: Row(
                       children: [
                         Semantics(
@@ -1184,7 +1184,7 @@ class _DirectMessagesScreenState extends ConsumerState<DirectMessagesScreen> {
                       bottom: Radius.circular(36),
                     ),
                   ),
-                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
                   child: Column(
                     children: [
                       PremiumPageHeader(

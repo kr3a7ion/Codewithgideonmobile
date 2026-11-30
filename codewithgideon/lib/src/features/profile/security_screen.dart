@@ -121,7 +121,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
           children: [
             Align(
               alignment: Alignment.centerLeft,
