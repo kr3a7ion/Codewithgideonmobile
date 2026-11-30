@@ -1135,19 +1135,23 @@ class _LatestFromGideon extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium,
                     ),
-                    // No side padding or minimum width, so "Reply" lines up
-                    // with the message; the height keeps a full tap target.
-                    TextButton(
-                      onPressed: () => context.push('/mentor'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.teal,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 44),
-                        textStyle: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                    // Plain text link, so "Reply" starts exactly where the
+                    // message does; the padding keeps a full tap target.
+                    Semantics(
+                      button: true,
+                      child: InkWell(
+                        onTap: () => context.push('/mentor'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            'Reply',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: AppColors.teal,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                       ),
-                      child: const Text('Reply'),
                     ),
                   ],
                 ),
