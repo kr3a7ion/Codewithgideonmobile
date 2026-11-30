@@ -1397,7 +1397,8 @@ class _UpdateTile extends StatelessWidget {
                     ),
                     const Gap(4),
                     Text(
-                      body,
+                      // A preview: code signs from the chat read as plain text.
+                      body.replaceAll('`', ''),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium,

@@ -1049,7 +1049,7 @@ class _LatestFromGideon extends ConsumerWidget {
 
     final theme = Theme.of(context);
     final body = reply.body.trim().isNotEmpty
-        ? reply.body.trim()
+        ? reply.body.trim().replaceAll('`', '')
         : reply.imageUrls.isNotEmpty
         ? 'Sent a screenshot'
         : '';
