@@ -115,6 +115,9 @@ class _ProtectedRecordedPlayerState
   bool _isPlayable = true;
   bool _isFullscreen = false;
   bool _didEnableSecurePlayback = false;
+  // Keeps the same player (and its web view) when it moves between the
+  // page and full screen, so the video doesn't reload.
+  final _playerKey = GlobalKey();
 
   // Watch progress, shared with the website.
   WatchProgressRepository? _progressRepository;
@@ -261,6 +264,18 @@ class _ProtectedRecordedPlayerState
         });
   }
 
+  /// Full screen is ours, not the package's: its builder watched every
+  /// screen-size change and, on one that arrived before the turn, left full
+  /// screen and forced portrait again, so the video never stayed sideways.
+  void _setFullscreen(bool on) {
+    SystemChrome.setPreferredOrientations(
+      on
+          ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+          : const [DeviceOrientation.portraitUp],
+    );
+    setState(() => _isFullscreen = on);
+  }
+
   void _toggleWatched() {
     final watched = !_completed;
     if (!watched) {
@@ -291,6 +306,9 @@ class _ProtectedRecordedPlayerState
     }
     if (_didEnableSecurePlayback) {
       PlaybackSecurityService.disableSecurePlayback();
+    }
+    if (_isFullscreen) {
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     }
     super.dispose();
   }
@@ -332,64 +350,42 @@ class _ProtectedRecordedPlayerState
 
     final player = controller == null
         ? null
-        : YoutubePlayer(
-            controller: controller,
-            // Our overlay draws the design's bar and times.
-            showVideoProgressIndicator: false,
-            onReady: () {
-              if (mounted) {
-                setState(() => _isLoading = false);
-              }
-            },
+        : KeyedSubtree(
+            key: _playerKey,
+            child: YoutubePlayer(
+              controller: controller,
+              // Our overlay draws the design's bar and times.
+              showVideoProgressIndicator: false,
+              onReady: () {
+                if (mounted) {
+                  setState(() => _isLoading = false);
+                }
+              },
+            ),
           );
 
-    if (player == null) {
-      return _RecordedPlayerLayout(
+    return PopScope(
+      // Back leaves full screen first, then the page.
+      canPop: !_isFullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isFullscreen) _setFullscreen(false);
+      },
+      child: _RecordedPlayerLayout(
         session: widget.session,
         relatedResources: widget.relatedResources,
         status: status,
         isDark: isDark,
         isPlayable: _isPlayable,
         isLoading: _isLoading,
-        player: null,
+        player: player,
+        isFullscreen: _isFullscreen,
+        onToggleFullscreen: () => _setFullscreen(!_isFullscreen),
         controller: controller,
         isWatched: _completed,
         watchedFraction: watchedFraction,
         durationSeconds: _duration,
         onToggleWatched: _toggleWatched,
-      );
-    }
-
-    return YoutubePlayerBuilder(
-      onEnterFullScreen: () {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-        if (!mounted) return;
-        setState(() => _isFullscreen = true);
-      },
-      onExitFullScreen: () {
-        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-        if (!mounted) return;
-        setState(() => _isFullscreen = false);
-      },
-      player: player,
-      builder: (context, playerWidget) {
-        return _RecordedPlayerLayout(
-          session: widget.session,
-          relatedResources: widget.relatedResources,
-          status: status,
-          isDark: isDark,
-          isPlayable: _isPlayable,
-          isLoading: _isLoading,
-          player: playerWidget,
-          isFullscreen: _isFullscreen,
-          controller: controller,
-          isWatched: _completed,
-          watchedFraction: watchedFraction,
-          durationSeconds: _duration,
-          onToggleWatched: _toggleWatched,
-        );
-      },
+      ),
     );
   }
 }
@@ -410,6 +406,7 @@ class _RecordedPlayerLayout extends StatefulWidget {
     required this.watchedFraction,
     required this.durationSeconds,
     required this.onToggleWatched,
+    required this.onToggleFullscreen,
     this.isFullscreen = false,
   });
 
@@ -426,6 +423,7 @@ class _RecordedPlayerLayout extends StatefulWidget {
   final double watchedFraction;
   final int durationSeconds;
   final VoidCallback onToggleWatched;
+  final VoidCallback onToggleFullscreen;
 
   @override
   State<_RecordedPlayerLayout> createState() => _RecordedPlayerLayoutState();
@@ -468,7 +466,8 @@ class _RecordedPlayerLayoutState extends State<_RecordedPlayerLayout> {
             Positioned.fill(
               child: _SecurePlayerOverlay(
                 controller: controller,
-                isDark: true,
+                isFullscreen: widget.isFullscreen,
+                onToggleFullscreen: widget.onToggleFullscreen,
               ),
             ),
           if (widget.isLoading)
@@ -486,7 +485,12 @@ class _RecordedPlayerLayoutState extends State<_RecordedPlayerLayout> {
       ),
     );
 
-    if (widget.isFullscreen) return playerArea;
+    if (widget.isFullscreen) {
+      return ColoredBox(
+        color: Colors.black,
+        child: Center(child: playerArea),
+      );
+    }
 
     final notes = session.notes.trim();
     final resources = widget.relatedResources;
@@ -964,10 +968,15 @@ class _WatchProgressRow extends StatelessWidget {
 }
 
 class _SecurePlayerOverlay extends StatefulWidget {
-  const _SecurePlayerOverlay({required this.controller, required this.isDark});
+  const _SecurePlayerOverlay({
+    required this.controller,
+    required this.isFullscreen,
+    required this.onToggleFullscreen,
+  });
 
   final YoutubePlayerController controller;
-  final bool isDark;
+  final bool isFullscreen;
+  final VoidCallback onToggleFullscreen;
 
   @override
   State<_SecurePlayerOverlay> createState() => _SecurePlayerOverlayState();
@@ -1015,10 +1024,8 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
     _showControls();
   }
 
-  // The player rotates the screen itself. Rotating here first made the
-  // builder enter fullscreen on the rotation, then this toggle left it again.
   void _toggleFullscreen() {
-    widget.controller.toggleFullScreenMode();
+    widget.onToggleFullscreen();
     _showControls();
   }
 
@@ -1143,10 +1150,10 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
                           top: 8,
                           right: 8,
                           child: _SecurePlayerControlButton(
-                            icon: value.isFullScreen
+                            icon: widget.isFullscreen
                                 ? Icons.fullscreen_exit_rounded
                                 : Icons.fullscreen_rounded,
-                            tooltip: value.isFullScreen
+                            tooltip: widget.isFullscreen
                                 ? 'Exit full screen'
                                 : 'Full screen',
                             onTap: value.isReady ? _toggleFullscreen : null,
