@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/learning_models.dart';
 import '../../core/widgets/app_controls.dart';
+import '../recorded/recorded_screens.dart' show youtubeIdOf;
 
 /// Opens a course resource inside the app (Chrome Custom Tabs on Android,
 /// Safari view on iOS), so the student stays in the app. Falls back to the
@@ -22,6 +24,13 @@ Future<void> openCourseResource(
   final uri = Uri.tryParse(rawUrl);
   if (uri == null || !uri.hasScheme) {
     showAppSnackBar(context, 'This resource link is not valid yet.');
+    return;
+  }
+
+  // YouTube videos play in the locked player, never on YouTube itself.
+  final videoId = youtubeIdOf(uri);
+  if (videoId != null) {
+    context.push('/video', extra: {'id': videoId, 'title': resource.name});
     return;
   }
 

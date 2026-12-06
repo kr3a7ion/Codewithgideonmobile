@@ -56,12 +56,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         '/community',
         '/profile',
         '/mentor',
-        '/live',
         '/recorded',
+        '/video',
         '/ai-tutor',
         '/payment',
-        '/quiz',
-        '/assignment',
         '/certificates',
         '/settings',
       ].any(location.startsWith);
@@ -249,6 +247,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/classes/:id',
         builder: (context, state) =>
             ClassDetailsScreen(classId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/video',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, String>? ?? const {};
+          return ResourceVideoScreen(
+            videoId: extra['id'] ?? '',
+            title: extra['title'] ?? '',
+          );
+        },
       ),
       GoRoute(
         path: '/recorded/:id',

@@ -152,7 +152,7 @@ class _ProtectedRecordedPlayerState
     final recordingUri = Uri.tryParse(widget.session.recordingUrl);
     final videoId = recordingUri == null
         ? null
-        : _extractYoutubeId(recordingUri);
+        : youtubeIdOf(recordingUri);
     if (videoId != null) {
       _controller = YoutubePlayerController(
         initialVideoId: videoId,
@@ -1310,7 +1310,8 @@ String _formatPlaybackClock(Duration value) {
   return '${safeValue.inMinutes}:$seconds';
 }
 
-String? _extractYoutubeId(Uri uri) {
+/// The YouTube video id in a watch, youtu.be or embed link, else null.
+String? youtubeIdOf(Uri uri) {
   final host = uri.host.toLowerCase();
   if (host.contains('youtu.be')) {
     return uri.pathSegments.isEmpty ? null : uri.pathSegments.first;
@@ -1340,3 +1341,134 @@ IconData _resourceIcon(String type) {
 }
 
 
+
+/// A YouTube video added as a course resource, played in the same locked
+/// player as recordings so the student never lands on YouTube.
+class ResourceVideoScreen extends StatefulWidget {
+  const ResourceVideoScreen({super.key, required this.videoId, required this.title});
+
+  final String videoId;
+  final String title;
+
+  @override
+  State<ResourceVideoScreen> createState() => _ResourceVideoScreenState();
+}
+
+class _ResourceVideoScreenState extends State<ResourceVideoScreen> {
+  late final YoutubePlayerController _controller = YoutubePlayerController(
+    initialVideoId: widget.videoId,
+    flags: const YoutubePlayerFlags(
+      autoPlay: true,
+      hideControls: true,
+      controlsVisibleAtStart: false,
+      enableCaption: false,
+      hideThumbnail: true,
+      disableDragSeek: true,
+    ),
+  );
+  final _playerKey = GlobalKey();
+  bool _ready = false;
+  bool _fullscreen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PlaybackSecurityService.enableSecurePlayback();
+  }
+
+  void _setFullscreen(bool on) {
+    SystemChrome.setPreferredOrientations(
+      on
+          ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+          : const [DeviceOrientation.portraitUp],
+    );
+    setState(() => _fullscreen = on);
+  }
+
+  @override
+  void dispose() {
+    if (_fullscreen) {
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    }
+    PlaybackSecurityService.disableSecurePlayback();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = AspectRatio(
+      aspectRatio: 16 / 9,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          KeyedSubtree(
+            key: _playerKey,
+            child: YoutubePlayer(
+              controller: _controller,
+              showVideoProgressIndicator: false,
+              onReady: () => setState(() => _ready = true),
+            ),
+          ),
+          if (_ready)
+            Positioned.fill(
+              child: _SecurePlayerOverlay(
+                controller: _controller,
+                isFullscreen: _fullscreen,
+                onToggleFullscreen: () => _setFullscreen(!_fullscreen),
+              ),
+            ),
+        ],
+      ),
+    );
+    return PopScope(
+      canPop: !_fullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _fullscreen) _setFullscreen(false);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: ColoredBox(
+          color: _fullscreen ? Colors.black : AppColors.deepBlue,
+          child: _fullscreen
+              ? Center(child: player)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                      child: Semantics(
+                        button: true,
+                        label: 'Back',
+                        child: InkWell(
+                          onTap: () => context.pop(),
+                          customBorder: const CircleBorder(),
+                          child: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: Colors.white.withValues(alpha: 0.14),
+                            child: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    player,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: Text(
+                        widget.title,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
