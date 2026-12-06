@@ -29,7 +29,7 @@ class CohortRepository {
           pathTitle: (data['path'] as String?) ?? 'Unknown Path',
           cohortId: (data['cohortId'] as String?) ?? 'CWG-DEFAULT',
           cohortKey: (data['cohortKey'] as String?) ?? 'CWG-DEFAULT',
-          label: (data['label'] as String?) ?? 'Current Cohort',
+          label: (data['label'] as String?) ?? 'Current intake',
           seasonKey: (data['seasonKey'] as String?) ?? '',
         );
       }

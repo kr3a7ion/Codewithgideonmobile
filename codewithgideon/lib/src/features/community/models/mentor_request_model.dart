@@ -58,7 +58,7 @@ class MentorRequestModel {
       source: (data['source'] as String?) ?? 'mobile-ask-mentor',
       contextType: contextType,
       sessionId: (data['sessionId'] as String?) ?? '',
-      sessionTitle: (data['sessionTitle'] as String?) ?? 'Ask Mentor',
+      sessionTitle: (data['sessionTitle'] as String?) ?? 'Ask Gideon',
       pathTitle: (data['pathTitle'] as String?) ?? '',
       cohortKey: (data['cohortKey'] as String?) ?? '',
       createdAt: createdAt,

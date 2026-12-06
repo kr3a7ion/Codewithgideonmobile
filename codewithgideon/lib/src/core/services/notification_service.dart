@@ -84,7 +84,7 @@ class NotificationService {
 
   Future<void> showNewMessageNotification({String? payload}) async {
     await showNotification(
-      title: 'New Message',
+      title: 'New message',
       body: 'You have a new message from your cohort.',
       payload: payload ?? '/community/messages',
     );
@@ -92,7 +92,7 @@ class NotificationService {
 
   Future<void> showLiveClassNotification() async {
     await showNotification(
-      title: 'Live Class Starting',
+      title: 'Live class starting',
       body: 'Your class is now live! Join now.',
       payload: '/classes',
     );
@@ -100,7 +100,7 @@ class NotificationService {
 
   Future<void> showRecordingReadyNotification() async {
     await showNotification(
-      title: 'Recording Ready',
+      title: 'Recording ready',
       body: 'Your class recording is now available.',
       payload: '/classes',
     );

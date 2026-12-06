@@ -312,7 +312,7 @@ class AppErrorState extends StatelessWidget {
         ),
         if (onRetry != null) ...[
           const Gap(16),
-          AppButton(label: 'Try Again', expanded: !compact, onPressed: onRetry),
+          AppButton(label: 'Try again', expanded: !compact, onPressed: onRetry),
         ],
       ],
     );

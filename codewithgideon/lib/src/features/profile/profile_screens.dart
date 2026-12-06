@@ -1300,7 +1300,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
           children: [
             PremiumPageHeader(
-              title: 'Edit Profile',
+              title: 'Your details',
               subtitle: 'Keep your personal details polished and up to date.',
               leading: PremiumIconButton(
                 icon: Icons.arrow_back_rounded,
@@ -1451,11 +1451,11 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const Gap(22),
                 AppButton(
-                  label: 'Logout',
-                  variant: AppButtonVariant.danger,
+                  label: 'Sign out',
+                  variant: AppButtonVariant.outline,
                   leading: const Icon(
                     Icons.logout_rounded,
-                    color: Colors.white,
+                    color: AppColors.danger,
                   ),
                   onPressed: () async {
                     await ref.read(authControllerProvider.notifier).logout();

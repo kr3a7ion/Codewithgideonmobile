@@ -844,7 +844,7 @@ class _InitialPaymentActionButton extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Complete Your Payment',
+                        'Complete your payment',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               color: Colors.white,

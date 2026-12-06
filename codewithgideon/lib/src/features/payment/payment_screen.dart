@@ -978,7 +978,7 @@ class _PaymentErrorState extends StatelessWidget {
             subtitle: message,
           ),
           const Spacer(),
-          AppButton(label: 'Try Again', onPressed: onRetry),
+          AppButton(label: 'Try again', onPressed: onRetry),
         ],
       ),
     );
