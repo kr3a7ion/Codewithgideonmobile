@@ -35,7 +35,6 @@ class MentorRequestModel {
 
   bool get isResolved => status.toLowerCase() == 'resolved';
   bool get isRead => status.toLowerCase() == 'read';
-  bool get isNew => !isRead && !isResolved;
 
   factory MentorRequestModel.fromFirestore(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
@@ -102,11 +101,9 @@ class MentorChatMessage {
 
   bool get isMine => senderType == MentorChatSenderType.user;
   bool get isAdmin => senderType == MentorChatSenderType.admin;
-  bool get isSystem => senderType == MentorChatSenderType.system;
   bool get isResolved => (status ?? '').toLowerCase() == 'resolved';
   bool get isRead => (status ?? '').toLowerCase() == 'read';
   bool get isSending => (status ?? '').toLowerCase() == 'sending';
-  bool get isFailed => (status ?? '').toLowerCase() == 'failed';
 
   MentorChatMessage copyWith({
     String? id,

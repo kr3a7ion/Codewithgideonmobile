@@ -27,9 +27,7 @@ class AppColors {
   static const mutedForeground = Color(0xFF61708A);
   static const border = Color(0x14000000);
   static const success = Color(0xFF10B981);
-  static const warning = orange;
   static const danger = Color(0xFFD4183D);
-  static const purple = Color(0xFF7C3AED);
   static const shellBackground = Color(0xFFDDE6F1);
   static const darkBackground = Color(0xFF09111F);
   static const darkSurface = Color(0xFF111B2D);
@@ -352,8 +350,5 @@ class AppTheme {
       ),
     );
   }
-
-  static BorderRadius get radiusLg => BorderRadius.circular(24);
-  static BorderRadius get radiusXl => BorderRadius.circular(32);
 }
 

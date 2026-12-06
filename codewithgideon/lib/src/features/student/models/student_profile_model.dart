@@ -46,7 +46,6 @@ class StudentProfileModel {
   final int courseDurationWeeks;
   final int weeklyRate;
 
-  bool get hasPendingPayment => pendingPayment?.isPending ?? false;
   bool get hasPendingInitialPayment =>
       pendingPayment?.isPending == true &&
       pendingPayment?.kind == PendingPaymentKind.initial;

@@ -35,17 +35,11 @@ class StudentDashboardSnapshot {
   int get totalProgramWeeks => course.durationWeeks;
   int get remainingWeeks =>
       (totalProgramWeeks - paidWeeks).clamp(0, totalProgramWeeks);
-  double get progressPercent =>
-      totalProgramWeeks == 0 ? 0 : (paidWeeks / totalProgramWeeks);
   bool get canTopUp =>
       !hasAnyPending &&
       !hasPendingTopUp &&
       profile.status == StudentEnrollmentState.complete &&
       remainingWeeks > 0;
-  int get previewCount =>
-      unlockedSessions.length > 3 ? 3 : unlockedSessions.length;
-  List<CohortSessionModel> get previewSessions =>
-      unlockedSessions.take(previewCount).toList();
   List<CohortSessionModel> get recordedSessions =>
       unlockedSessions.where((session) => session.hasRecordingUrl).toList()
         ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
@@ -70,20 +64,9 @@ class StudentDashboardSnapshot {
     return null;
   }
 
-  CohortSessionModel? get latestUnlockedSession {
-    if (hasAnyPending || unlockedSessions.isEmpty) return null;
-    final ordered = [...unlockedSessions]
-      ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
-    return ordered.firstOrNull;
-  }
-
   CohortSessionModel? get latestRecordedSession {
     if (hasAnyPending || recordedSessions.isEmpty) return null;
     return recordedSessions.firstOrNull;
-  }
-
-  CohortSessionModel? get heroSession {
-    return liveSession ?? nextSession ?? latestUnlockedSession;
   }
 
   /// The week the student is on: the live or next class, else the last paid
@@ -107,14 +90,6 @@ class StudentDashboardSnapshot {
     });
   }
 
-  String get heroLabel {
-    if (hasAnyPending) return 'Sessions Locked';
-    if (liveSession != null) return 'Live Now';
-    if (nextSession != null) return 'Next Live Session';
-    if (latestRecordedSession != null) return 'Recording Ready';
-    if (unlockedSessions.isNotEmpty) return 'Latest Unlocked Class';
-    return 'Class Status';
-  }
 }
 
 extension<T> on List<T> {
