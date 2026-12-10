@@ -115,6 +115,9 @@ class _ProtectedRecordedPlayerState
   bool _isPlayable = true;
   bool _isFullscreen = false;
   bool _didEnableSecurePlayback = false;
+  // Keeps the same player (and its web view) when it moves between the
+  // page and full screen, so the video doesn't reload.
+  final _playerKey = GlobalKey();
 
   // Watch progress, shared with the website.
   WatchProgressRepository? _progressRepository;
@@ -149,7 +152,7 @@ class _ProtectedRecordedPlayerState
     final recordingUri = Uri.tryParse(widget.session.recordingUrl);
     final videoId = recordingUri == null
         ? null
-        : _extractYoutubeId(recordingUri);
+        : youtubeIdOf(recordingUri);
     if (videoId != null) {
       _controller = YoutubePlayerController(
         initialVideoId: videoId,
@@ -261,6 +264,18 @@ class _ProtectedRecordedPlayerState
         });
   }
 
+  /// Full screen is ours, not the package's: its builder watched every
+  /// screen-size change and, on one that arrived before the turn, left full
+  /// screen and forced portrait again, so the video never stayed sideways.
+  void _setFullscreen(bool on) {
+    SystemChrome.setPreferredOrientations(
+      on
+          ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+          : const [DeviceOrientation.portraitUp],
+    );
+    setState(() => _isFullscreen = on);
+  }
+
   void _toggleWatched() {
     final watched = !_completed;
     if (!watched) {
@@ -291,6 +306,9 @@ class _ProtectedRecordedPlayerState
     }
     if (_didEnableSecurePlayback) {
       PlaybackSecurityService.disableSecurePlayback();
+    }
+    if (_isFullscreen) {
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     }
     super.dispose();
   }
@@ -332,64 +350,42 @@ class _ProtectedRecordedPlayerState
 
     final player = controller == null
         ? null
-        : YoutubePlayer(
-            controller: controller,
-            // Our overlay draws the design's bar and times.
-            showVideoProgressIndicator: false,
-            onReady: () {
-              if (mounted) {
-                setState(() => _isLoading = false);
-              }
-            },
+        : KeyedSubtree(
+            key: _playerKey,
+            child: YoutubePlayer(
+              controller: controller,
+              // Our overlay draws the design's bar and times.
+              showVideoProgressIndicator: false,
+              onReady: () {
+                if (mounted) {
+                  setState(() => _isLoading = false);
+                }
+              },
+            ),
           );
 
-    if (player == null) {
-      return _RecordedPlayerLayout(
+    return PopScope(
+      // Back leaves full screen first, then the page.
+      canPop: !_isFullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isFullscreen) _setFullscreen(false);
+      },
+      child: _RecordedPlayerLayout(
         session: widget.session,
         relatedResources: widget.relatedResources,
         status: status,
         isDark: isDark,
         isPlayable: _isPlayable,
         isLoading: _isLoading,
-        player: null,
+        player: player,
+        isFullscreen: _isFullscreen,
+        onToggleFullscreen: () => _setFullscreen(!_isFullscreen),
         controller: controller,
         isWatched: _completed,
         watchedFraction: watchedFraction,
         durationSeconds: _duration,
         onToggleWatched: _toggleWatched,
-      );
-    }
-
-    return YoutubePlayerBuilder(
-      onEnterFullScreen: () {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-        if (!mounted) return;
-        setState(() => _isFullscreen = true);
-      },
-      onExitFullScreen: () {
-        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-        if (!mounted) return;
-        setState(() => _isFullscreen = false);
-      },
-      player: player,
-      builder: (context, playerWidget) {
-        return _RecordedPlayerLayout(
-          session: widget.session,
-          relatedResources: widget.relatedResources,
-          status: status,
-          isDark: isDark,
-          isPlayable: _isPlayable,
-          isLoading: _isLoading,
-          player: playerWidget,
-          isFullscreen: _isFullscreen,
-          controller: controller,
-          isWatched: _completed,
-          watchedFraction: watchedFraction,
-          durationSeconds: _duration,
-          onToggleWatched: _toggleWatched,
-        );
-      },
+      ),
     );
   }
 }
@@ -410,6 +406,7 @@ class _RecordedPlayerLayout extends StatefulWidget {
     required this.watchedFraction,
     required this.durationSeconds,
     required this.onToggleWatched,
+    required this.onToggleFullscreen,
     this.isFullscreen = false,
   });
 
@@ -426,6 +423,7 @@ class _RecordedPlayerLayout extends StatefulWidget {
   final double watchedFraction;
   final int durationSeconds;
   final VoidCallback onToggleWatched;
+  final VoidCallback onToggleFullscreen;
 
   @override
   State<_RecordedPlayerLayout> createState() => _RecordedPlayerLayoutState();
@@ -468,7 +466,8 @@ class _RecordedPlayerLayoutState extends State<_RecordedPlayerLayout> {
             Positioned.fill(
               child: _SecurePlayerOverlay(
                 controller: controller,
-                isDark: true,
+                isFullscreen: widget.isFullscreen,
+                onToggleFullscreen: widget.onToggleFullscreen,
               ),
             ),
           if (widget.isLoading)
@@ -486,7 +485,12 @@ class _RecordedPlayerLayoutState extends State<_RecordedPlayerLayout> {
       ),
     );
 
-    if (widget.isFullscreen) return playerArea;
+    if (widget.isFullscreen) {
+      return ColoredBox(
+        color: Colors.black,
+        child: Center(child: playerArea),
+      );
+    }
 
     final notes = session.notes.trim();
     final resources = widget.relatedResources;
@@ -964,10 +968,15 @@ class _WatchProgressRow extends StatelessWidget {
 }
 
 class _SecurePlayerOverlay extends StatefulWidget {
-  const _SecurePlayerOverlay({required this.controller, required this.isDark});
+  const _SecurePlayerOverlay({
+    required this.controller,
+    required this.isFullscreen,
+    required this.onToggleFullscreen,
+  });
 
   final YoutubePlayerController controller;
-  final bool isDark;
+  final bool isFullscreen;
+  final VoidCallback onToggleFullscreen;
 
   @override
   State<_SecurePlayerOverlay> createState() => _SecurePlayerOverlayState();
@@ -1015,10 +1024,8 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
     _showControls();
   }
 
-  // The player rotates the screen itself. Rotating here first made the
-  // builder enter fullscreen on the rotation, then this toggle left it again.
   void _toggleFullscreen() {
-    widget.controller.toggleFullScreenMode();
+    widget.onToggleFullscreen();
     _showControls();
   }
 
@@ -1143,10 +1150,10 @@ class _SecurePlayerOverlayState extends State<_SecurePlayerOverlay> {
                           top: 8,
                           right: 8,
                           child: _SecurePlayerControlButton(
-                            icon: value.isFullScreen
+                            icon: widget.isFullscreen
                                 ? Icons.fullscreen_exit_rounded
                                 : Icons.fullscreen_rounded,
-                            tooltip: value.isFullScreen
+                            tooltip: widget.isFullscreen
                                 ? 'Exit full screen'
                                 : 'Full screen',
                             onTap: value.isReady ? _toggleFullscreen : null,
@@ -1303,7 +1310,8 @@ String _formatPlaybackClock(Duration value) {
   return '${safeValue.inMinutes}:$seconds';
 }
 
-String? _extractYoutubeId(Uri uri) {
+/// The YouTube video id in a watch, youtu.be or embed link, else null.
+String? youtubeIdOf(Uri uri) {
   final host = uri.host.toLowerCase();
   if (host.contains('youtu.be')) {
     return uri.pathSegments.isEmpty ? null : uri.pathSegments.first;
@@ -1333,3 +1341,134 @@ IconData _resourceIcon(String type) {
 }
 
 
+
+/// A YouTube video added as a course resource, played in the same locked
+/// player as recordings so the student never lands on YouTube.
+class ResourceVideoScreen extends StatefulWidget {
+  const ResourceVideoScreen({super.key, required this.videoId, required this.title});
+
+  final String videoId;
+  final String title;
+
+  @override
+  State<ResourceVideoScreen> createState() => _ResourceVideoScreenState();
+}
+
+class _ResourceVideoScreenState extends State<ResourceVideoScreen> {
+  late final YoutubePlayerController _controller = YoutubePlayerController(
+    initialVideoId: widget.videoId,
+    flags: const YoutubePlayerFlags(
+      autoPlay: true,
+      hideControls: true,
+      controlsVisibleAtStart: false,
+      enableCaption: false,
+      hideThumbnail: true,
+      disableDragSeek: true,
+    ),
+  );
+  final _playerKey = GlobalKey();
+  bool _ready = false;
+  bool _fullscreen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PlaybackSecurityService.enableSecurePlayback();
+  }
+
+  void _setFullscreen(bool on) {
+    SystemChrome.setPreferredOrientations(
+      on
+          ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+          : const [DeviceOrientation.portraitUp],
+    );
+    setState(() => _fullscreen = on);
+  }
+
+  @override
+  void dispose() {
+    if (_fullscreen) {
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    }
+    PlaybackSecurityService.disableSecurePlayback();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = AspectRatio(
+      aspectRatio: 16 / 9,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          KeyedSubtree(
+            key: _playerKey,
+            child: YoutubePlayer(
+              controller: _controller,
+              showVideoProgressIndicator: false,
+              onReady: () => setState(() => _ready = true),
+            ),
+          ),
+          if (_ready)
+            Positioned.fill(
+              child: _SecurePlayerOverlay(
+                controller: _controller,
+                isFullscreen: _fullscreen,
+                onToggleFullscreen: () => _setFullscreen(!_fullscreen),
+              ),
+            ),
+        ],
+      ),
+    );
+    return PopScope(
+      canPop: !_fullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _fullscreen) _setFullscreen(false);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: ColoredBox(
+          color: _fullscreen ? Colors.black : AppColors.deepBlue,
+          child: _fullscreen
+              ? Center(child: player)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                      child: Semantics(
+                        button: true,
+                        label: 'Back',
+                        child: InkWell(
+                          onTap: () => context.pop(),
+                          customBorder: const CircleBorder(),
+                          child: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: Colors.white.withValues(alpha: 0.14),
+                            child: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    player,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: Text(
+                        widget.title,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}

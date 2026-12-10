@@ -50,16 +50,6 @@ class AuthSession {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'uid': uid,
-      'email': email,
-      'accessToken': accessToken,
-      'enrollmentStatus': enrollmentStatus.name,
-      'isEmailVerified': isEmailVerified,
-    };
-  }
-
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     return AuthSession(
       uid: json['uid'] as String? ?? 'demo-user',

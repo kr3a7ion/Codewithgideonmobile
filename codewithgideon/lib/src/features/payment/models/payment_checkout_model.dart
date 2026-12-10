@@ -6,13 +6,6 @@ enum PaymentFlowKind { initial, topUp }
 
 extension PaymentFlowKindX on PaymentFlowKind {
   String get apiValue => this == PaymentFlowKind.topUp ? 'topup' : 'initial';
-
-  String get title =>
-      this == PaymentFlowKind.topUp ? 'Top Up Access' : 'Complete Registration';
-
-  String get actionLabel => this == PaymentFlowKind.topUp
-      ? 'Continue To Paystack'
-      : 'Pay And Finish Registration';
 }
 
 class PaymentCheckoutModel {

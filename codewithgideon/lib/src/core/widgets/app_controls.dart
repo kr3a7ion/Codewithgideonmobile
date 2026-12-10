@@ -266,49 +266,27 @@ class AppCard extends StatelessWidget {
   }
 }
 
+/// The page wash shared with the tabs: the design's tint fading into the
+/// page colour (plain in dark mode).
 class AppAtmosphereBackdrop extends StatelessWidget {
   const AppAtmosphereBackdrop({super.key});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Stack(
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [
-                      AppColors.darkBackground,
-                      const Color(0xFF0D1728),
-                      const Color(0xFF122033),
-                    ]
-                  : [
-                      AppColors.deepBlue.withValues(alpha: 0.02),
-                      AppColors.deepBlueLight.withValues(alpha: 0.02),
-                      AppColors.teal.withValues(alpha: 0.02),
-                    ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        _BackdropOrb(
-          color: isDark ? AppColors.tealLight : AppColors.teal,
-          size: 280,
-          top: -70,
-          right: -90,
-          opacity: isDark ? 0.1 : 0.1,
-        ),
-        _BackdropOrb(
-          color: isDark ? AppColors.deepBlueLight : AppColors.deepBlue,
-          size: 280,
-          bottom: -80,
-          left: -90,
-          opacity: isDark ? 0.12 : 0.08,
-        ),
-      ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: isDark
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0, 0.5],
+                colors: [AppColors.tint, AppColors.background],
+              ),
+        color: isDark ? AppColors.darkBackground : null,
+      ),
+      child: const SizedBox.expand(),
     );
   }
 }
@@ -360,51 +338,6 @@ class AdaptiveWrap extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _BackdropOrb extends StatelessWidget {
-  const _BackdropOrb({
-    required this.color,
-    required this.size,
-    this.top,
-    this.right,
-    this.bottom,
-    this.left,
-    this.opacity = 0.3,
-  });
-
-  final Color color;
-  final double size;
-  final double? top;
-  final double? right;
-  final double? bottom;
-  final double? left;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      top: top,
-      right: right,
-      bottom: bottom,
-      left: left,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: opacity),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: opacity),
-              blurRadius: 90,
-              spreadRadius: 10,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -689,43 +622,42 @@ class PremiumPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = onDark ? Colors.white : AppColors.deepBlueDark;
     final subtitleColor = onDark
         ? AppColors.darkMutedForeground
         : AppColors.mutedForeground;
 
-    return Row(
+    // The design's page header: back button on its own row, then the big
+    // title, like Updates and the class pages.
+    final hasSubtitle = subtitle != null && subtitle!.trim().isNotEmpty;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (leading != null) ...[leading!, const Gap(14)],
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-
+        if (leading != null || trailing != null) ...[
+          Row(
             children: [
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: titleColor,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (subtitle != null) ...[
-                const Gap(6),
-                Text(
-                  subtitle!,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: subtitleColor,
-                    height: 1.5,
-                  ),
-                ),
-              ],
+              ?leading,
+              const Spacer(),
+              ?trailing,
             ],
           ),
+          const Gap(16),
+        ],
+        Text(
+          title,
+          style: Theme.of(context).textTheme.displaySmall?.copyWith(
+            color: onDark ? Colors.white : null,
+          ),
         ),
-        if (trailing != null) ...[const Gap(14), trailing!],
+        if (hasSubtitle) ...[
+          const Gap(6),
+          Text(
+            subtitle!,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: subtitleColor,
+              height: 1.5,
+            ),
+          ),
+        ],
       ],
     );
   }

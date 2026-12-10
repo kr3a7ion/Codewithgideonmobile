@@ -125,21 +125,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   static const _slides = [
     _SlideData(
-      title: 'Learn to Code',
+      title: 'Learn to code',
       description:
           'Master programming with live interactive classes from expert instructors.',
       icon: Icons.code_rounded,
       colors: [AppColors.deepBlue, AppColors.deepBlueLight],
     ),
     _SlideData(
-      title: 'Watch Anytime',
+      title: 'Watch anytime',
       description:
           'Access recorded lessons and resources 24/7 at your own pace.',
       icon: Icons.play_circle_rounded,
       colors: [AppColors.tealDark, AppColors.teal],
     ),
     _SlideData(
-      title: 'Pay Your Way',
+      title: 'Pay week by week',
       description:
           'Choose pay-as-you-go top-ups or settle your full learning path upfront whenever you are ready.',
       icon: Icons.account_balance_wallet_rounded,
@@ -243,7 +243,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
               const Gap(24),
               AppButton(
-                label: index == _slides.length - 1 ? 'Get Started' : 'Next',
+                label: index == _slides.length - 1 ? 'Get started' : 'Next',
                 trailing: const Icon(
                   Icons.chevron_right_rounded,
                   color: Colors.white,
@@ -696,7 +696,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   ),
                   const Gap(28),
                   AppTextField(
-                    label: 'Email Address',
+                    label: 'Email',
                     hint: 'email@yourmail.com',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -755,7 +755,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   ],
                   const Gap(18),
                   AppTextField(
-                    label: 'Confirm Password',
+                    label: 'Confirm password',
                     hint: 'Re-enter your password',
                     controller: _confirmController,
                     obscureText: _obscureConfirm,
@@ -828,7 +828,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   ),
                   const Gap(18),
                   AppButton(
-                    label: 'Create Account',
+                    label: 'Create account',
                     isLoading: _loading,
                     onPressed:
                         _emailController.text.isEmpty ||
@@ -901,7 +901,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   Center(
                     child: TextButton(
                       onPressed: () => context.go('/login'),
-                      child: const Text('Sign In'),
+                      child: const Text('Sign in'),
                     ),
                   ),
                 ],
@@ -993,20 +993,20 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
                   Container(
                     width: 74,
                     height: 74,
-                    decoration: const BoxDecoration(
-                      gradient: AppGradients.primary,
+                    decoration: BoxDecoration(
+                      color: AppColors.teal.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: const Icon(
-                      Icons.mark_email_read_rounded,
-                      color: Colors.white,
+                      Icons.mark_email_read_outlined,
+                      color: AppColors.teal,
                       size: 36,
                     ),
                   ),
                   const Gap(20),
                   Text(
-                    'Verify Your Email',
+                    'Verify your email',
                     style: Theme.of(context).textTheme.displaySmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -1059,13 +1059,13 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
                   ),
                   const Gap(18),
                   AppButton(
-                    label: 'I Have Verified My Email',
+                    label: "I've verified my email",
                     isLoading: _isRefreshing,
                     onPressed: _isRefreshing ? null : _refreshVerification,
                   ),
                   const Gap(12),
                   AppButton(
-                    label: 'Resend Verification Email',
+                    label: 'Resend verification email',
                     variant: AppButtonVariant.outline,
                     isLoading: _isSending,
                     onPressed: _isSending ? null : _resendVerification,
@@ -1427,13 +1427,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   child: Container(
                     width: 88,
                     height: 88,
-                    decoration: const BoxDecoration(
-                      gradient: AppGradients.accent,
+                    decoration: BoxDecoration(
+                      color: AppColors.teal.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.mail_outline_rounded,
-                      color: Colors.white,
+                      color: AppColors.teal,
                       size: 42,
                     ),
                   ),
@@ -1441,7 +1441,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const Gap(26),
                 Center(
                   child: Text(
-                    'Forgot Password?',
+                    'Forgot your password?',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -1458,7 +1458,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
                 const Gap(28),
                 AppTextField(
-                  label: 'Email Address',
+                  label: 'Email',
                   hint: 'Enter your email',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -1467,7 +1467,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
                 const Gap(20),
                 AppButton(
-                  label: 'Send Reset Link',
+                  label: 'Send reset link',
                   isLoading: _loading,
                   onPressed: _emailController.text.isEmpty ? null : _sendReset,
                 ),
@@ -1475,7 +1475,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 Center(
                   child: TextButton(
                     onPressed: () => context.go('/login'),
-                    child: const Text('Back to Login'),
+                    child: const Text('Back to sign in'),
                   ),
                 ),
               ] else ...[
@@ -1499,7 +1499,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const Gap(26),
                 Center(
                   child: Text(
-                    'Check Your Email',
+                    'Check your email',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -1516,7 +1516,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
                 const Gap(28),
                 AppButton(
-                  label: 'Back to Login',
+                  label: 'Back to sign in',
                   onPressed: () => context.go('/login'),
                 ),
               ],
@@ -1549,9 +1549,9 @@ class EnrollmentGateScreen extends ConsumerWidget {
                 gradient: const LinearGradient(
                   colors: [AppColors.success, Color(0xFF16A34A)],
                 ),
-                title: "You're All Set!",
+                title: "You're all set!",
                 body: "Your enrollment is confirmed. Let's start learning.",
-                primaryLabel: 'Go to Dashboard',
+                primaryLabel: 'Go to Today',
                 onPrimary: () => context.go('/dashboard'),
               ),
               EnrollmentStatus.pending => _EnrollmentStatusCard(
@@ -1559,15 +1559,15 @@ class EnrollmentGateScreen extends ConsumerWidget {
                 gradient: const LinearGradient(
                   colors: [AppColors.orange, AppColors.orangeLight],
                 ),
-                title: 'Payment Pending',
+                title: 'Payment pending',
                 body:
                     'Complete your payment here in the app to unlock your classes and dashboard.',
                 note:
                     'If you already started checkout, your selected weeks stay saved and you can continue from the dashboard.',
-                primaryLabel: 'Complete Payment',
+                primaryLabel: 'Complete payment',
                 onPrimary: () =>
                     context.go('/payment?mode=initial&returnTo=%2Fenrollment'),
-                secondaryLabel: 'Review Registration',
+                secondaryLabel: 'Review registration',
                 onSecondary: () => context.go('/continue-registration'),
               ),
               EnrollmentStatus.notRegistered => _EnrollmentStatusCard(
@@ -1575,12 +1575,12 @@ class EnrollmentGateScreen extends ConsumerWidget {
                 gradient: const LinearGradient(
                   colors: [AppColors.deepBlue, AppColors.deepBlueLight],
                 ),
-                title: 'Registration Required',
+                title: 'Registration needed',
                 body:
                     'Complete your registration details inside the app before payment and dashboard access.',
                 note:
                     'What you get: live classes, recorded lessons, mentor support, community access, and industry certificates.',
-                primaryLabel: 'Continue Registration',
+                primaryLabel: 'Continue registration',
                 onPrimary: () => context.go('/continue-registration'),
                 secondaryLabel: 'Back',
                 onSecondary: () =>

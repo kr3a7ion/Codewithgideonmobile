@@ -31,7 +31,6 @@ class CourseResource {
   final bool isPublished;
   final DateTime? updatedAt;
 
-  bool get hasExternalUrl => url.trim().isNotEmpty;
 }
 
 class RecordedLesson {

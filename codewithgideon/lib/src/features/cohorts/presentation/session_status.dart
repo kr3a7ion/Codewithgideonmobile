@@ -25,7 +25,6 @@ class SessionStatusSnapshot {
 
   bool get isJoinEnabled => actionState == SessionActionState.joinLive;
   bool get isRecordingReady => actionState == SessionActionState.watchRecording;
-  bool get isUpcoming => actionState == SessionActionState.startsSoon;
 }
 
 SessionStatusSnapshot resolveSessionStatus(
