@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
 
 import '../../catalog/data/catalog_repository.dart';
 import '../../cohorts/data/cohort_repository.dart';
+import '../../cohorts/models/class_teaser_model.dart';
 import '../../entry/state/auth_provider.dart'
     show
         authControllerProvider,
         apiClientProvider,
         firebaseFirestoreProvider,
+        firebaseFunctionsProvider,
         sharedPreferencesProvider;
 import '../../resources/data/resource_repository.dart';
 import '../../student/data/student_repository.dart';
@@ -63,6 +65,24 @@ final dashboardSnapshotProvider = FutureProvider<StudentDashboardSnapshot>((
   }
   final repository = ref.watch(dashboardRepositoryProvider);
   return repository.fetchDashboard(uid: session.uid, email: session.email);
+});
+
+/// The next class, for students who haven't paid. Null when there is none or
+/// it can't be fetched: Today works without it.
+final classTeaserProvider = FutureProvider<ClassTeaser?>((ref) async {
+  final snapshot = await ref.watch(dashboardSnapshotProvider.future);
+  if (!snapshot.hasAnyPending) return null;
+  try {
+    final response = await ref
+        .watch(firebaseFunctionsProvider)
+        .httpsCallable('getClassTeaser')
+        .call<Map<Object?, Object?>>();
+    return ClassTeaser.fromMap(
+      response.data['teaser'] as Map<Object?, Object?>?,
+    );
+  } catch (_) {
+    return null;
+  }
 });
 
 // Provider to handle notifications based on dashboard state
