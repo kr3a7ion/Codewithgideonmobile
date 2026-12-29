@@ -14,6 +14,17 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
+// A release signed with the debug key can't be updated or go on the Play Store,
+// so stop instead. Debug builds don't need the key.
+if (!keystorePropertiesFile.exists() &&
+    gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+) {
+    throw GradleException(
+        "android/key.properties is missing. A release build needs the release key: " +
+            "add storeFile, storePassword, keyAlias and keyPassword."
+    )
+}
+
 android {
     namespace = "com.codewithgideon.codewithgideon"
     compileSdk = flutter.compileSdkVersion
@@ -54,15 +65,7 @@ android {
 
     buildTypes {
         release {
-            // Use the real release keystore when local key.properties exists.
-            // Fall back to debug signing so local release builds do not break
-            // before production signing is configured.
-            signingConfig =
-                if (keystorePropertiesFile.exists()) {
-                    signingConfigs.getByName("release")
-                } else {
-                    signingConfigs.getByName("debug")
-                }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

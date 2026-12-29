@@ -88,3 +88,17 @@ jobs:
             echo "::error title=flutter build apk (${{ matrix.flutter }})::${details}"
           fi
           exit $code
+
+      # CI has no key.properties, so a release build must stop here rather
+      # than come out signed with the debug key.
+      - name: Release build refuses the debug key
+        run: |
+          if flutter build apk --release > release.txt 2>&1; then
+            echo "::error title=release signing::release APK built without android/key.properties"
+            exit 1
+          fi
+          tail -30 release.txt
+          grep -q 'android/key.properties is missing' release.txt || {
+            echo "::error title=release signing::release build failed for another reason"
+            exit 1
+          }
