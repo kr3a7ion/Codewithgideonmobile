@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,87 +22,107 @@ const String hiddenNotificationIdsKey = 'community.hiddenNotificationIds';
 const String readMentorReplyIdsKey = 'mentor.readReplyIds';
 const String hiddenMentorReplyIdsKey = 'mentor.hiddenReplyIds';
 
+/// The signed-in student, or null. A variable so tests can switch students.
+String? Function() currentPrefsUid = () =>
+    Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser?.uid;
+
+// Each student keeps their own markers, so a shared phone doesn't show one
+// student's updates as read to the next.
+String _scoped(String key) {
+  final uid = currentPrefsUid();
+  return uid == null ? key : '$key.$uid';
+}
+
+Future<Set<String>> _readIds(SharedPreferences prefs, String key) async {
+  final scoped = _scoped(key);
+  final ids = prefs.getStringList(scoped);
+  if (ids != null || scoped == key) return ids?.toSet() ?? <String>{};
+
+  // Markers from before they were per student go to whoever is signed in.
+  final old = prefs.getStringList(key);
+  if (old == null) return <String>{};
+  await prefs.setStringList(scoped, old);
+  await prefs.remove(key);
+  return old.toSet();
+}
+
+Future<void> _writeIds(SharedPreferences prefs, String key, Set<String> ids) =>
+    prefs.setStringList(_scoped(key), ids.toList());
+
 Future<Set<String>> loadReadNotificationIds() async {
   final prefs = await SharedPreferences.getInstance();
-  return prefs.getStringList(readNotificationIdsKey)?.toSet() ?? <String>{};
+  return _readIds(prefs, readNotificationIdsKey);
 }
 
 Future<Set<String>> loadHiddenNotificationIds() async {
   final prefs = await SharedPreferences.getInstance();
-  return prefs.getStringList(hiddenNotificationIdsKey)?.toSet() ?? <String>{};
+  return _readIds(prefs, hiddenNotificationIdsKey);
 }
 
 Future<Set<String>> loadReadMentorReplyIds() async {
   final prefs = await SharedPreferences.getInstance();
-  return prefs.getStringList(readMentorReplyIdsKey)?.toSet() ?? <String>{};
+  return _readIds(prefs, readMentorReplyIdsKey);
 }
 
 Future<Set<String>> loadHiddenMentorReplyIds() async {
   final prefs = await SharedPreferences.getInstance();
-  return prefs.getStringList(hiddenMentorReplyIdsKey)?.toSet() ?? <String>{};
+  return _readIds(prefs, hiddenMentorReplyIdsKey);
 }
 
 Future<void> markNotificationRead(CohortMessageModel message) async {
   final prefs = await SharedPreferences.getInstance();
-  final readIds =
-      prefs.getStringList(readNotificationIdsKey)?.toSet() ?? <String>{};
+  final readIds = await _readIds(prefs, readNotificationIdsKey);
   readIds.add(message.id);
-  await prefs.setStringList(readNotificationIdsKey, readIds.toList());
+  await _writeIds(prefs, readNotificationIdsKey, readIds);
 }
 
 Future<void> markNotificationsRead(
   Iterable<CohortMessageModel> messages,
 ) async {
   final prefs = await SharedPreferences.getInstance();
-  final readIds =
-      prefs.getStringList(readNotificationIdsKey)?.toSet() ?? <String>{};
+  final readIds = await _readIds(prefs, readNotificationIdsKey);
   for (final message in messages) {
     readIds.add(message.id);
   }
-  await prefs.setStringList(readNotificationIdsKey, readIds.toList());
+  await _writeIds(prefs, readNotificationIdsKey, readIds);
 }
 
 Future<void> markMentorRepliesRead(Iterable<MentorChatMessage> replies) async {
   final prefs = await SharedPreferences.getInstance();
-  final readIds =
-      prefs.getStringList(readMentorReplyIdsKey)?.toSet() ?? <String>{};
+  final readIds = await _readIds(prefs, readMentorReplyIdsKey);
   for (final reply in replies) {
     if (reply.id.trim().isNotEmpty) {
       readIds.add(reply.id);
     }
   }
-  await prefs.setStringList(readMentorReplyIdsKey, readIds.toList());
+  await _writeIds(prefs, readMentorReplyIdsKey, readIds);
 }
 
 Future<void> clearNotifications(Iterable<CohortMessageModel> messages) async {
   final prefs = await SharedPreferences.getInstance();
-  final hiddenIds =
-      prefs.getStringList(hiddenNotificationIdsKey)?.toSet() ?? <String>{};
-  final readIds =
-      prefs.getStringList(readNotificationIdsKey)?.toSet() ?? <String>{};
+  final hiddenIds = await _readIds(prefs, hiddenNotificationIdsKey);
+  final readIds = await _readIds(prefs, readNotificationIdsKey);
   for (final message in messages) {
     hiddenIds.add(message.id);
     readIds.add(message.id);
   }
-  await prefs.setStringList(hiddenNotificationIdsKey, hiddenIds.toList());
-  await prefs.setStringList(readNotificationIdsKey, readIds.toList());
+  await _writeIds(prefs, hiddenNotificationIdsKey, hiddenIds);
+  await _writeIds(prefs, readNotificationIdsKey, readIds);
 }
 
 Future<void> clearMentorReplyNotifications(
   Iterable<MentorChatMessage> replies,
 ) async {
   final prefs = await SharedPreferences.getInstance();
-  final hiddenIds =
-      prefs.getStringList(hiddenMentorReplyIdsKey)?.toSet() ?? <String>{};
-  final readIds =
-      prefs.getStringList(readMentorReplyIdsKey)?.toSet() ?? <String>{};
+  final hiddenIds = await _readIds(prefs, hiddenMentorReplyIdsKey);
+  final readIds = await _readIds(prefs, readMentorReplyIdsKey);
   for (final reply in replies) {
     if (reply.id.trim().isEmpty) continue;
     hiddenIds.add(reply.id);
     readIds.add(reply.id);
   }
-  await prefs.setStringList(hiddenMentorReplyIdsKey, hiddenIds.toList());
-  await prefs.setStringList(readMentorReplyIdsKey, readIds.toList());
+  await _writeIds(prefs, hiddenMentorReplyIdsKey, hiddenIds);
+  await _writeIds(prefs, readMentorReplyIdsKey, readIds);
 }
 
 final cohortMessagesProvider =
@@ -141,14 +162,10 @@ final unreadMessagesCountProvider = FutureProvider.autoDispose<int>((
   final messages = ref
       .watch(cohortMessagesProvider)
       .maybeWhen(data: (items) => items, orElse: () => <CohortMessageModel>[]);
-  final hiddenIds =
-      prefs.getStringList(hiddenNotificationIdsKey)?.toSet() ?? <String>{};
-  final readIds =
-      prefs.getStringList(readNotificationIdsKey)?.toSet() ?? <String>{};
-  final readMentorReplyIds =
-      prefs.getStringList(readMentorReplyIdsKey)?.toSet() ?? <String>{};
-  final hiddenMentorReplyIds =
-      prefs.getStringList(hiddenMentorReplyIdsKey)?.toSet() ?? <String>{};
+  final hiddenIds = await _readIds(prefs, hiddenNotificationIdsKey);
+  final readIds = await _readIds(prefs, readNotificationIdsKey);
+  final readMentorReplyIds = await _readIds(prefs, readMentorReplyIdsKey);
+  final hiddenMentorReplyIds = await _readIds(prefs, hiddenMentorReplyIdsKey);
   final visibleMessages = messages
       .where((msg) => !hiddenIds.contains(msg.id))
       .toList();
@@ -220,8 +237,7 @@ final mentorReplyNotificationListenerProvider = Provider<void>((ref) {
       final latest = adminReplies.first;
       if (!_announcedReplyIds.add(latest.id)) return;
       final prefs = await SharedPreferences.getInstance();
-      final readMentorReplyIds =
-          prefs.getStringList(readMentorReplyIdsKey)?.toSet() ?? <String>{};
+      final readMentorReplyIds = await _readIds(prefs, readMentorReplyIdsKey);
       if (readMentorReplyIds.contains(latest.id)) return;
       final lastNotifiedReplyId = prefs.getString(
         'mentor.lastNotifiedAdminReplyId',
