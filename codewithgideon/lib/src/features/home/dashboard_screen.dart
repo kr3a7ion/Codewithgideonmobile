@@ -148,7 +148,9 @@ class _DashboardContent extends ConsumerWidget {
                   _PendingPaymentStrip(snapshot: snapshot),
                   const Gap(16),
                 ],
-                if (!snapshot.hasAnyPending) ...[
+                if (snapshot.hasAnyPending)
+                  const _ClassTeaserCard()
+                else ...[
                   _ClassCard(snapshot: snapshot),
                   const Gap(24),
                 ],
@@ -759,6 +761,53 @@ class _DashboardSyncBanner extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the next class is, for students who haven't paid yet.
+class _ClassTeaserCard extends ConsumerWidget {
+  const _ClassTeaserCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final teaser = ref
+        .watch(classTeaserProvider)
+        .maybeWhen(data: (value) => value, orElse: () => null);
+    if (teaser == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: AppCard(
+        radius: 22,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const Icon(Icons.event_outlined, color: AppColors.teal),
+            const Gap(14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Next class: ${teaser.title}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Gap(4),
+                  Text(teaser.when, style: theme.textTheme.bodyMedium),
+                  const Gap(2),
+                  Text(
+                    'It opens once your payment is confirmed.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

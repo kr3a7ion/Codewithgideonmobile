@@ -1,14 +1,14 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_controls.dart';
 import '../../core/widgets/app_scaffold.dart';
-
-const _whatsApp = 'https://wa.me/message/NMQR2ZKNJTZBL1';
+import '../entry/state/auth_provider.dart';
 
 /// How the student signs in, password change, and account deletion, the
 /// same as the website's "Sign-in and security" card.
@@ -105,9 +105,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.brightness == Brightness.dark
-        ? AppColors.darkMutedForeground
-        : AppColors.mutedForeground;
     final user = FirebaseAuth.instance.currentUser;
     final providers = [
       for (final info in user?.providerData ?? const <UserInfo>[])
@@ -248,26 +245,135 @@ class _SecurityScreenState extends State<SecurityScreen> {
               ),
             ),
             const Gap(18),
+            const DeleteAccountSection(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Deletes the account on the server. A provider so tests can replace it.
+final deleteAccountProvider = Provider<Future<void> Function()>((ref) {
+  return () => ref
+      .read(firebaseFunctionsProvider)
+      .httpsCallable('deleteMyAccount')
+      .call<void>({'confirm': 'DELETE'});
+});
+
+/// "Delete my account": the student types DELETE, then it's gone for good.
+class DeleteAccountSection extends ConsumerStatefulWidget {
+  const DeleteAccountSection({super.key});
+
+  @override
+  ConsumerState<DeleteAccountSection> createState() =>
+      _DeleteAccountSectionState();
+}
+
+class _DeleteAccountSectionState extends ConsumerState<DeleteAccountSection> {
+  final _typed = TextEditingController();
+  bool _open = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    // Read first: the screen may be gone by the time the server answers.
+    final auth = ref.read(authControllerProvider.notifier);
+    final router = GoRouter.maybeOf(context);
+    try {
+      await ref.read(deleteAccountProvider)();
+      await auth.logout();
+      router?.go('/welcome');
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is FirebaseFunctionsException
+          ? error.message ?? ''
+          : '';
+      setState(() {
+        _busy = false;
+        // The server's own words are sentences; Firebase's are codes.
+        _error = message.contains(' ')
+            ? message
+            : "We couldn't delete your account. Check your connection and try again.";
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (!_open) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: () => setState(() => _open = true),
+          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          child: const Text('Delete my account'),
+        ),
+      );
+    }
+    final confirmed = _typed.text.trim().toUpperCase() == 'DELETE';
+    return AppCard(
+      radius: 24,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Delete your account?', style: theme.textTheme.titleLarge),
+          const Gap(8),
+          Text(
+            "This can't be undone. Your profile, watch progress, badges, chat and screenshots are deleted, and you lose any weeks you've paid for. If you want a refund, ask Gideon first. We keep your payment records for accounting.",
+            style: theme.textTheme.bodyMedium,
+          ),
+          const Gap(16),
+          AppTextField(
+            label: 'Type DELETE to confirm',
+            hint: 'DELETE',
+            controller: _typed,
+            onChanged: (_) => setState(() {}),
+          ),
+          if (_error case final error?) ...[
+            const Gap(12),
             Text(
-              'Want your account and data deleted? Ask Gideon on WhatsApp. Payment records are kept for accounting.',
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => launchUrl(
-                  Uri.parse(_whatsApp),
-                  mode: LaunchMode.externalApplication,
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.teal,
-                  padding: EdgeInsets.zero,
-                ),
-                child: const Text('Ask Gideon on WhatsApp'),
+              error,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.danger,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
-        ),
+          const Gap(16),
+          Opacity(
+            opacity: confirmed ? 1 : 0.5,
+            child: AppButton(
+              label: 'Delete for good',
+              variant: AppButtonVariant.danger,
+              isLoading: _busy,
+              onPressed: confirmed && !_busy ? _delete : null,
+            ),
+          ),
+          const Gap(8),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                    _open = false;
+                    _error = null;
+                    _typed.clear();
+                  }),
+            child: const Text('Keep my account'),
+          ),
+        ],
       ),
     );
   }

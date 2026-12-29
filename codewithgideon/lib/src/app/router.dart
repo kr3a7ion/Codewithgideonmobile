@@ -124,7 +124,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if (isPaymentRoute ||
             location == '/continue-registration' ||
             isLegalRoute ||
-            _pendingEnrollmentAllowedLocation(location)) {
+            pendingEnrollmentAllowedLocation(location)) {
           return null;
         }
         return '/dashboard';
@@ -344,8 +344,9 @@ String _initialPaymentLocation() {
   return '/payment?mode=initial&returnTo=%2Fcontinue-registration';
 }
 
-bool _pendingEnrollmentAllowedLocation(String location) {
-  return location == '/dashboard' || location == '/profile';
+bool pendingEnrollmentAllowedLocation(String location) {
+  // Security too: that's where they delete their account.
+  return const ['/dashboard', '/profile', '/security'].contains(location);
 }
 
 /// "At 31:40: " for a question about a moment in a recording, so Gideon sees

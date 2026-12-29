@@ -1612,22 +1612,64 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sections = const [
+    // The website shows the same text (PrivacyPolicy.tsx): change both.
+    final sections = [
       (
-        'Introduction',
-        'CodeWithGideon is committed to protecting your personal information and using it responsibly. This policy explains what information we collect, how we use it, and your rights.',
+        'What we collect',
+        [
+          '• Your details when you sign up: name, email, WhatsApp number, age range, gender and the course you choose. If you sign in with Google, we get your name and email from Google.',
+          '• Your payments: amount, date, reference, payment method and the email you paid with. Paystack handles your card or bank details. We never see or store them.',
+          "• Your learning: how far you've watched each recording and which updates you've read.",
+          '• Your messages: what you write to Gideon in the chat, any screenshots you attach, and messages you send through forms on the website.',
+          "• Visits to our public web pages, counted with Google Analytics. We don't use analytics in the student area or the app.",
+        ].join('\n'),
       ),
       (
-        'Information We Collect',
-        'We may collect your name and email during registration, payment-related information processed securely by third-party providers, and app usage data that helps us improve the learning experience.',
+        'How we use it',
+        [
+          "• To run your account, unlock the weeks you've paid for and show your classes and recordings.",
+          '• To answer your questions and send class reminders and updates.',
+          '• To confirm payments, sort out payment problems and keep our accounts.',
+          '• To keep the service safe, for example by limiting repeated requests.',
+        ].join('\n'),
       ),
       (
-        'How We Use Your Information',
-        'We use your information to create and manage your account, process weekly billing and enrollment, communicate important updates, and improve our app and services.',
+        'Who handles it for us',
+        [
+          "We don't sell your data. We share only what these services need to do their job:",
+          '• Google Firebase: sign-in, database and file storage. Your data may be stored outside Nigeria.',
+          '• Paystack: payments.',
+          '• YouTube: plays class recordings, and may collect data about the viewing.',
+          '• WhatsApp: only if you choose to message us there.',
+        ].join('\n'),
       ),
       (
-        'Data Protection',
-        'We do not sell your personal data. Payments are handled by trusted third-party processors, and we take reasonable steps to secure the information entrusted to us.',
+        'How long we keep it',
+        [
+          '• We keep your data while you have an account.',
+          '• When you delete your account, we delete your profile, watch progress, chat, screenshots and sign-in.',
+          '• We keep payment records (email, amount, date and reference) after that, for accounting and refunds.',
+        ].join('\n'),
+      ),
+      (
+        'Your choices',
+        [
+          '• See and change your name and WhatsApp number in your account.',
+          '• Ask us for a copy of your data, or to correct it.',
+          "• Turn notifications off in the app's settings.",
+          '• Delete your account yourself, in the app or on the website.',
+          "• If you're unhappy with how we handle your data, you can complain to the Nigeria Data Protection Commission.",
+        ].join('\n'),
+      ),
+      (
+        'Students under 18',
+        [
+          "If you're under 18, ask a parent or guardian before you sign up or pay. They can contact us about your data at any time.",
+        ].join('\n'),
+      ),
+      (
+        'Contact',
+        'Questions about your data? Email codewithgideon.learn@gmail.com. To delete your account, open Me, then Sign-in and security. The steps are also at codewithgideon.com/delete-account.',
       ),
     ];
 
@@ -1643,7 +1685,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               children: [
                 PremiumPageHeader(
                   title: 'Privacy Policy',
-                  subtitle: 'Your privacy matters to us.',
+                  subtitle: 'What we know about you, and your choices.',
                   leading: PremiumIconButton(
                     icon: Icons.arrow_back_rounded,
                     onTap: () => context.pop(),
@@ -1672,7 +1714,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                       ],
                       const Gap(22),
                       Text(
-                        'This policy may be updated occasionally. Continued use of our services means you accept the updated policy. Last updated: February 2024.',
+                        'Last updated: 29 December 2026. If we change this policy, the new version goes on codewithgideon.com/privacy.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: _muted(context),
                           fontStyle: FontStyle.italic,

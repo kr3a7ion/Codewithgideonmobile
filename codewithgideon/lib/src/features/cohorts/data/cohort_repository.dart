@@ -6,6 +6,13 @@ import '../models/active_cohort_model.dart';
 import '../models/cohort_message_model.dart';
 import '../models/cohort_session_model.dart';
 
+/// Updates store their time as milliseconds; older ones may hold a timestamp.
+DateTime parseCreatedAt(Object? raw) => switch (raw) {
+  final Timestamp value => value.toDate(),
+  final num value => DateTime.fromMillisecondsSinceEpoch(value.toInt()),
+  _ => DateTime.tryParse('$raw') ?? DateTime.now(),
+};
+
 class CohortRepository {
   CohortRepository({
     required ApiClient apiClient,
@@ -49,11 +56,6 @@ class CohortRepository {
 
           return snapshot.docs.map((doc) {
             final data = doc.data();
-            final createdAtRaw = data['createdAt'];
-            final createdAt = createdAtRaw is Timestamp
-                ? createdAtRaw.toDate()
-                : DateTime.tryParse('${data['createdAt']}') ?? DateTime.now();
-
             return CohortMessageModel(
               id: doc.id,
               cohortId: cohortKey,
@@ -63,7 +65,7 @@ class CohortRepository {
               ctaLabel: (data['ctaLabel'] as String?) ?? '',
               ctaUrl: (data['ctaUrl'] as String?) ?? '',
               sentBy: (data['sentBy'] as String?) ?? 'Admin',
-              createdAt: createdAt,
+              createdAt: parseCreatedAt(data['createdAt']),
             );
           }).toList();
         });
